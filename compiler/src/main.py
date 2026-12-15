@@ -9,8 +9,10 @@ import sys
 if __package__ in (None, ""):
     sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
+from compiler.src.ast_nodes import format_ast, to_dot
 from compiler.src.errors import ErrorReporter
 from compiler.src.lexer import format_tokens, tokenize
+from compiler.src.parser import parse
 
 
 def build_arg_parser() -> argparse.ArgumentParser:
@@ -21,11 +23,23 @@ def build_arg_parser() -> argparse.ArgumentParser:
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--lex", action="store_true", help="Run Task 4.2 lexical analysis and dump tokens")
     mode.add_argument("--ast", action="store_true", help="Run Task 4.3 syntax analysis and dump AST")
+    mode.add_argument(
+        "--ast-dot",
+        action="store_true",
+        help="Run Task 4.3 syntax analysis and export AST as Graphviz DOT",
+    )
     mode.add_argument("--sema", action="store_true", help="Run Task 4.4 semantic analysis only")
     mode.add_argument("--ir", action="store_true", help="Run full frontend and emit LLVM IR (.ll)")
     parser.add_argument("input", help="Path to SysY2022 (.sy) source file")
     parser.add_argument("-o", "--output", help="Optional output file path (defaults to stdout)")
     return parser
+
+
+def _write_output(text: str, output_path: str | None) -> None:
+    if output_path:
+        Path(output_path).write_text(text, encoding="utf-8")
+    else:
+        sys.stdout.write(text)
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -40,25 +54,25 @@ def main(argv: list[str] | None = None) -> int:
     source = input_path.read_text(encoding="utf-8")
     reporter = ErrorReporter()
 
-    # Determine selected mode (default to --ir once full pipeline is built)
     if args.lex:
         tokens, reporter = tokenize(source, reporter)
         if reporter.has_errors():
             reporter.dump(sys.stderr)
             return 1
-        output_text = format_tokens(tokens) + "\n"
-        if args.output:
-            Path(args.output).write_text(output_text, encoding="utf-8")
-        else:
-            sys.stdout.write(output_text)
+        _write_output(format_tokens(tokens) + "\n", args.output)
         return 0
 
-    if args.ast:
-        sys.stderr.write("Error: --ast mode will be implemented in Task 4.3.\n")
-        return 2
-    if args.sema or args.ir or True:
-        sys.stderr.write("Error: --sema/--ir modes will be implemented in Task 4.4. Use --lex for Task 4.2.\n")
-        return 2
+    if args.ast or args.ast_dot:
+        ast, reporter = parse(source, reporter)
+        if reporter.has_errors() or ast is None:
+            reporter.dump(sys.stderr)
+            return 1
+        rendered = to_dot(ast) if args.ast_dot else format_ast(ast)
+        _write_output(rendered + "\n", args.output)
+        return 0
+
+    sys.stderr.write("Error: --sema/--ir modes will be implemented in Task 4.4. Use --lex or --ast.\n")
+    return 2
 
 
 if __name__ == "__main__":

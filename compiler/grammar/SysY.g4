@@ -1,10 +1,166 @@
 grammar SysY;
 
 // ============================================================
-// Parser placeholder for Task 4.2 (will be expanded in Task 4.3)
+// Parser rules (Task 4.3 - SysY2022 full grammar specification)
 // ============================================================
+
 compUnit
-    : EOF
+    : (decl | funcDef)+ EOF
+    ;
+
+decl
+    : constDecl
+    | varDecl
+    ;
+
+constDecl
+    : CONST bType constDef (COMMA constDef)* SEMI
+    ;
+
+bType
+    : INT
+    | FLOAT
+    ;
+
+constDef
+    : IDENT (LBRACK constExp RBRACK)* ASSIGN constInitVal
+    ;
+
+constInitVal
+    : constExp                                              # ScalarConstInit
+    | LBRACE (constInitVal (COMMA constInitVal)*)? RBRACE   # ListConstInit
+    ;
+
+varDecl
+    : bType varDef (COMMA varDef)* SEMI
+    ;
+
+varDef
+    : IDENT (LBRACK constExp RBRACK)* (ASSIGN initVal)?
+    ;
+
+initVal
+    : exp                                                   # ScalarInit
+    | LBRACE (initVal (COMMA initVal)*)? RBRACE             # ListInit
+    ;
+
+funcDef
+    : funcType IDENT LPAREN funcFParams? RPAREN block
+    ;
+
+funcType
+    : VOID
+    | INT
+    | FLOAT
+    ;
+
+funcFParams
+    : funcFParam (COMMA funcFParam)*
+    ;
+
+funcFParam
+    : bType IDENT (LBRACK RBRACK (LBRACK exp RBRACK)*)?
+    ;
+
+block
+    : LBRACE blockItem* RBRACE
+    ;
+
+blockItem
+    : decl
+    | stmt
+    ;
+
+stmt
+    : lVal ASSIGN exp SEMI                                  # AssignStmt
+    | exp? SEMI                                             # ExprStmt
+    | block                                                 # BlockStmt
+    | IF LPAREN cond RPAREN stmt (ELSE stmt)?               # IfStmt
+    | WHILE LPAREN cond RPAREN stmt                         # WhileStmt
+    | BREAK SEMI                                            # BreakStmt
+    | CONTINUE SEMI                                         # ContinueStmt
+    | RETURN exp? SEMI                                      # ReturnStmt
+    ;
+
+// Expressions: Exp strictly excludes relational/logical binary operators
+exp
+    : addExp
+    ;
+
+constExp
+    : addExp
+    ;
+
+cond
+    : lOrExp
+    ;
+
+lVal
+    : IDENT (LBRACK exp RBRACK)*
+    ;
+
+primaryExp
+    : LPAREN exp RPAREN                                     # ParenExpr
+    | lVal                                                  # LValExpr
+    | number                                                # NumberExpr
+    ;
+
+number
+    : INT_CONST                                             # IntNumber
+    | FLOAT_CONST                                           # FloatNumber
+    ;
+
+unaryExp
+    : primaryExp                                            # PrimaryUnary
+    | IDENT LPAREN funcRParams? RPAREN                      # CallUnary
+    | unaryOp unaryExp                                      # OpUnary
+    ;
+
+unaryOp
+    : PLUS
+    | MINUS
+    | NOT
+    ;
+
+funcRParams
+    : exp (COMMA exp)*
+    ;
+
+mulExp
+    : unaryExp                                              # MulSingle
+    | mulExp op=(MUL | DIV | MOD) unaryExp                  # MulBinary
+    ;
+
+addExp
+    : mulExp                                                # AddSingle
+    | addExp op=(PLUS | MINUS) mulExp                       # AddBinary
+    ;
+
+// Condition hierarchy (only reachable via Cond in if/while)
+condAtom
+    : relExp                                                # CondRel
+    | NOT condAtom                                          # CondNot
+    | LPAREN cond RPAREN                                    # CondParen
+    ;
+
+relExp
+    : addExp                                                # RelSingle
+    | relExp op=(LT | GT | LE | GE) addExp                  # RelBinary
+    ;
+
+eqExp
+    : condAtom                                              # EqSingle
+    | eqExp op=(EQ | NE) condAtom                           # EqBinary
+    ;
+
+lAndExp
+    : eqExp                                                 # LAndSingle
+    | lAndExp AND eqExp                                     # LAndBinary
+    ;
+
+lOrExp
+    : lAndExp                                               # LOrSingle
+    | lOrExp OR lAndExp                                     # LOrBinary
     ;
 
 // ============================================================
