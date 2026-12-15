@@ -1,0 +1,26 @@
+# Archives & OS/Editor junk
+*.rar
+.DS_Store
+Thumbs.db
+.~*
+~$*
+
+# Build artifacts & compiled binaries (do NOT ignore *.out since testcases use .out)
+**/build/
+*.exe
+*.o
+*.obj
+*.so
+*.dll
+a.out
+
+# Python
+**/__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv/
+venv/
+
+# ANTLR temporary files
+*.interp
+*.tokens
