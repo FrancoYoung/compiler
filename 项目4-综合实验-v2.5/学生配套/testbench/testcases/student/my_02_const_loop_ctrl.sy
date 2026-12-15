@@ -1,0 +1,23 @@
+const int LIMIT = 0x14;
+const int SKIP = 03;
+const int CAP = 50;
+
+int main() {
+    int i = 0;
+    int sum = 0;
+    while (i < LIMIT) {
+        i = i + 1;
+        if (i % SKIP == 0) {
+            continue;
+        }
+        sum = sum + i;
+        if (sum > CAP) {
+            break;
+        }
+    }
+    putint(i);
+    putch(32);
+    putint(sum);
+    putch(10);
+    return 0;
+}

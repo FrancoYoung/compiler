@@ -1,0 +1,25 @@
+float weighted_avg(float v[], int n, float k) {
+    int i = 0;
+    float s = 0;
+    while (i < n) {
+        s = s + v[i] * k;
+        i = i + 1;
+    }
+    return s / n;
+}
+
+int trunc_val(float x) {
+    return x;
+}
+
+int main() {
+    float scale = getfloat();
+    float arr[4] = {1.25, 2, 3.5e0};
+    float avg = weighted_avg(arr, 4, scale);
+    int truncated = trunc_val(avg);
+    putfloat(avg);
+    putch(32);
+    putint(truncated);
+    putch(10);
+    return 0;
+}

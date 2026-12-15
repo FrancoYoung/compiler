@@ -1,0 +1,33 @@
+int side_effects;
+
+int bump(int delta) {
+    side_effects = side_effects + delta;
+    return 1;
+}
+
+int main() {
+    int x = 10;
+    {
+        x = x + 5;
+        int x = 20;
+        x = x + 1;
+    }
+    if (0 && bump(10)) {
+        x = 999;
+    }
+    if (1 || bump(20)) {
+        x = x + 1;
+    }
+    if (1 && bump(3)) {
+        if (!0 && (0 || bump(4))) {
+            x = x + 2;
+        } else {
+            x = 0;
+        }
+    }
+    putint(x);
+    putch(32);
+    putint(side_effects);
+    putch(10);
+    return 0;
+}

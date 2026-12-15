@@ -1,2 +1,21 @@
 # compiler
-编译原理课程小组实验
+编译原理课程小组实验（项目 4：SysY2022 编译器综合开发）
+
+## 技术栈
+- **语言**：Python 3.12
+- **前端**：ANTLR 4.13.2（单 `.g4` 覆盖词法与语法）
+- **中间表示**：文本格式 LLVM IR (`.ll`)
+- **参考运行与校验**：WSL Ubuntu (`gcc` / `clang` / `llvm-as` + `sylib-mini.c`)
+
+## 分阶段推进记录
+
+| 阶段 | 任务 | 状态 | 核心文档 / 入口 |
+| :--- | :--- | :---: | :--- |
+| Step 0 | 环境配置与参考基线 | ✅ 完成 | [compiler/README.md](compiler/README.md) |
+| Task 4.1 | SysY2022 规范理解、接口约定与 6 组自撰样例 | ✅ 完成 | [4.1 规范理解与接口约定](compiler/docs/4.1-SysY2022规范理解与接口约定.md) · [项目计划](compiler/docs/项目计划.md) |
+| Task 4.2 | SysY 词法分析器（ANTLR4 + Error type A） | ⏳ 待开始 | `compiler/grammar/SysY.g4` |
+| Task 4.3 | SysY 语法分析器与 AST（ANTLR4 + Error type B） | ⏳ 待开始 | `compiler/src/ast_nodes.py` |
+| Task 4.4 | 语义分析（13 类错误）与 LLVM IR 生成 | ⏳ 待开始 | `compiler/src/sema.py` · `compiler/src/irgen.py` |
+| Task 4.5 | 目标代码与优化共同分析（及可选后端） | ⏳ 待开始 | `compiler/docs/4.5共同分析.md` |
+
+过程追踪表：[规范与功能覆盖.csv](compiler/docs/规范与功能覆盖.csv) | [验证记录.csv](compiler/docs/验证记录.csv)

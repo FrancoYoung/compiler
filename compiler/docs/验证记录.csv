@@ -1,0 +1,9 @@
+用例,工具及版本/环境,IR形式,输入,预期结果,方法：静态/人工跟踪/动态,实际结果,通过情况,未覆盖范围,负责人
+公开10组(make check),WSL Ubuntu / gcc 15.2.0 + sylib-mini.c,本机C参考(尚未生成IR),各用例.in,cases.json(全exit=0)与各.out,动态(本机C参考执行),10/10 PASS,未验证自写编译器词法/语法/IR,本人
+共同分析45(make learn45),WSL Ubuntu / gcc 15.2.0 + sylib-mini.c,本机C参考(尚未生成IR),"0, 5, -5, 100","12, 17, 7, 112 (exit=0)",动态(本机C参考执行),4/4 PASS,未执行TAC或RV64汇编,本人
+my_01_gcd_rec.sy,WSL Ubuntu / gcc 15.2.0 -std=c11 -Wall -Wextra -Werror + sylib-mini.c,本机C参考(4.1样例基准),"48 18","stdout='6 144\n', exit=6",动态(本机C参考执行),"stdout='6 144\n', exit=6",PASS,待4.2~4.4用自写编译器回归,本人
+my_02_const_loop_ctrl.sy,WSL Ubuntu / gcc 15.2.0 -std=c11 -Wall -Wextra -Werror + sylib-mini.c,本机C参考(4.1样例基准),无,"stdout='13 61\n', exit=0",动态(本机C参考执行),"stdout='13 61\n', exit=0",PASS,待4.2~4.4用自写编译器回归,本人
+my_03_matrix_param.sy,WSL Ubuntu / gcc 15.2.0 -std=c11 -Wall -Wextra -Werror + sylib-mini.c,本机C参考(4.1样例基准),无,"stdout='13\n', exit=0",动态(本机C参考执行),"stdout='13\n', exit=0",PASS,待4.2~4.4用自写编译器回归,本人
+my_04_float_conv.sy,WSL Ubuntu / gcc 15.2.0 -std=c11 -Wall -Wextra -Werror + sylib-mini.c,本机C参考(4.1样例基准),"1.5","stdout='0x1.44p+1 2\n', exit=0",动态(本机C参考执行),"stdout='0x1.44p+1 2\n', exit=0",PASS,待4.2~4.4用自写编译器回归,本人
+my_05_short_circuit_scope.sy,WSL Ubuntu / gcc 15.2.0 -std=c11 -Wall -Wextra -Werror + sylib-mini.c,本机C参考(4.1样例基准),无,"stdout='18 7\n', exit=0",动态(本机C参考执行),"stdout='18 7\n', exit=0",PASS,待4.2~4.4用自写编译器回归,本人
+my_06_array_io_sort.sy,WSL Ubuntu / gcc 15.2.0 -std=c11 -Wall -Wextra -Werror + sylib-mini.c,本机C参考(4.1样例基准),"5 9 2 7 1 5","stdout='5: 1 2 5 7 9\n', exit=0",动态(本机C参考执行),"stdout='5: 1 2 5 7 9\n', exit=0",PASS,待4.2~4.4用自写编译器回归,本人
