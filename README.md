@@ -13,7 +13,7 @@
 | :--- | :--- | :---: | :--- |
 | Step 0 | 环境配置与参考基线 | ✅ 完成 | [compiler/README.md](compiler/README.md) |
 | Task 4.1 | SysY2022 规范理解、接口约定与 6 组自撰样例 | ✅ 完成 | [4.1 规范理解与接口约定](compiler/docs/4.1-SysY2022规范理解与接口约定.md) · [项目计划](compiler/docs/项目计划.md) |
-| Task 4.2 | SysY 词法分析器（ANTLR4 + Error type A） | ⏳ 待开始 | `compiler/grammar/SysY.g4` |
+| Task 4.2 | SysY 词法分析器（ANTLR4 + Error type A） | ✅ 完成 | [SysY.g4](compiler/grammar/SysY.g4) · [4.2 设计与测试](compiler/docs/4.2-词法分析器设计与测试.md) |
 | Task 4.3 | SysY 语法分析器与 AST（ANTLR4 + Error type B） | ⏳ 待开始 | `compiler/src/ast_nodes.py` |
 | Task 4.4 | 语义分析（13 类错误）与 LLVM IR 生成 | ⏳ 待开始 | `compiler/src/sema.py` · `compiler/src/irgen.py` |
 | Task 4.5 | 目标代码与优化共同分析（及可选后端） | ⏳ 待开始 | `compiler/docs/4.5共同分析.md` |

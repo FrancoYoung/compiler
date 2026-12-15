@@ -7,3 +7,4 @@ my_03_matrix_param.sy,WSL Ubuntu / gcc 15.2.0 -std=c11 -Wall -Wextra -Werror + s
 my_04_float_conv.sy,WSL Ubuntu / gcc 15.2.0 -std=c11 -Wall -Wextra -Werror + sylib-mini.c,本机C参考(4.1样例基准),"1.5","stdout='0x1.44p+1 2\n', exit=0",动态(本机C参考执行),"stdout='0x1.44p+1 2\n', exit=0",PASS,待4.2~4.4用自写编译器回归,本人
 my_05_short_circuit_scope.sy,WSL Ubuntu / gcc 15.2.0 -std=c11 -Wall -Wextra -Werror + sylib-mini.c,本机C参考(4.1样例基准),无,"stdout='18 7\n', exit=0",动态(本机C参考执行),"stdout='18 7\n', exit=0",PASS,待4.2~4.4用自写编译器回归,本人
 my_06_array_io_sort.sy,WSL Ubuntu / gcc 15.2.0 -std=c11 -Wall -Wextra -Werror + sylib-mini.c,本机C参考(4.1样例基准),"5 9 2 7 1 5","stdout='5: 1 2 5 7 9\n', exit=0",动态(本机C参考执行),"stdout='5: 1 2 5 7 9\n', exit=0",PASS,待4.2~4.4用自写编译器回归,本人
+4.2词法测试套件(T1-T7+16个.sy+A类错误),Windows / Python 3.12.7 + ANTLR 4.13.2,Token流(尚未生成IR),18项unittest(含L1/未闭合注释/溢出/16完整程序),合法输出准确Token与数值；非法报Error type A且返回1,静态/单元测试(自写词法器),18/18 PASS,尚未进行语法/语义/IR验证,本人

@@ -1,6 +1,6 @@
 编号,阶段,功能组,规范条款,正例路径,反例路径或不适用理由,预期结果,验证证据,状态
 F01,4.1,规范、工具、分工与接口,SysY2022语言定义V1（词法/语法/语义/内置I/O/边界）,"testbench/testcases/student/my_01..my_06.sy（共6组）",docs/4.1-SysY2022规范理解与接口约定.md（第7节列出各项边界反例）,"6组自撰样例与10组公开样例均经gcc+sylib-mini验证通过；接口约定落地",compiler/build/ref_4_1/student-4-1-check.json；make check & make learn45全PASS,已完成
-F02,4.2,词法、注释、字面量、位置及错误,SysY2022词法规范（关键字/ID/十八十六进制整数/十十六进制浮点/注释/行号）,待4.2补充,待4.2补充（非法字符~、未终止块注释等A类错误）,正确Token流与行列号；非法输入报Error type A并失败,待4.2验证,未开始
+F02,4.2,词法、注释、字面量、位置及错误,SysY2022词法规范（关键字/ID/十八十六进制整数/十十六进制浮点/注释/行号）,"compiler/tests/test_lexer_4_2.py（T1-T7+16个完整.sy文件）","test_lexer_4_2.py（L1非法字符~、未终止块注释、非法08/0x/0x1.8、32位与float32溢出）",正确Token流与1-based行列号；非法输入报Error type A并退出码1,python -m unittest compiler/tests/test_lexer_4_2.py -v（18/18 OK）,已完成
 F03,4.3,优先级、结合性、AST与语法错误,SysY2022文法规范（CompUnit/Decl/FuncDef/Block/Stmt/Exp/Cond）,待4.3补充,待4.3补充（缺分号、缺右方括号等B类错误）,正确AST与源位置；悬空else与优先级正确；语法错报Error type B,待4.3验证,未开始
 F04,4.4-A,标量int/float、转换、常量与作用域,SysY2022类型系统/const常量表达式/隐式转换/块作用域,待4.4-A补充,待4.4-A补充（类型1/2/11/12/13反例）,正确符号绑定、编译期常量求值、i2f/f2i转换与LLVM IR,待4.4-A验证,未开始
 F05,4.4-B,条件、循环、break/continue及短路副作用,SysY2022 Cond/LOrExp/LAndExp短路规则与while/break/continue约束,待4.4-B补充,待4.4-B补充（循环外break/continue等类型13反例）,正确CFG基本块、短路跳转不触发多余副作用,待4.4-B验证,未开始
