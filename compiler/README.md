@@ -10,7 +10,7 @@
 | 前端工具 | ANTLR 4.13.2 (`antlr4-tools` + `antlr4-python3-runtime==4.13.2`) + OpenJDK 25.0.1 | Windows | 词法与语法分析器生成（单个 `SysY.g4` 同时支撑 4.2 & 4.3） |
 | 中间表示 | 文本格式 LLVM IR (`.ll`) | 跨平台 | 任务 4.4 目标 IR（手写生成，不依赖 `llvmlite`） |
 | 参考 C 工具链 | GCC 15.2.0 (`gcc -std=c11`) + `make` | WSL Ubuntu | 配套 `make check`、`make learn45` 与 4.1 自撰样例参考执行 |
-| IR 校验与执行（4.4 使用） | `clang` / `llvm-as` / `opt`（待在 WSL 安装） | WSL Ubuntu | 验证 `.ll` 语法/类型合法性，并链接 `sylib-mini.c` 端到端运行 |
+| IR 校验与执行（4.4 使用） | Ubuntu Clang 21.1.8 / LLVM 21.1.8 (`llvm-as`, `opt`) | WSL Ubuntu | 验证 `.ll` 语法/类型合法性，并链接 `sylib-mini.c` 端到端运行 |
 
 ## 目录结构
 

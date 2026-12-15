@@ -15,7 +15,7 @@
 | Task 4.1 | SysY2022 规范理解、接口约定与 6 组自撰样例 | ✅ 完成 | [4.1 规范理解与接口约定](compiler/docs/4.1-SysY2022规范理解与接口约定.md) · [项目计划](compiler/docs/项目计划.md) |
 | Task 4.2 | SysY 词法分析器（ANTLR4 + Error type A） | ✅ 完成 | [SysY.g4](compiler/grammar/SysY.g4) · [4.2 设计与测试](compiler/docs/4.2-词法分析器设计与测试.md) |
 | Task 4.3 | SysY 语法分析器与 AST（ANTLR4 + Error type B + DOT 可视化） | ✅ 完成 | [ast_nodes.py](compiler/src/ast_nodes.py) · [4.3 设计与测试](compiler/docs/4.3-语法分析器与AST设计.md) |
-| Task 4.4 | 语义分析（13 类错误）与 LLVM IR 生成 | ⏳ 待开始 | `compiler/src/sema.py` · `compiler/src/irgen.py` |
+| Task 4.4 | 语义分析（13 类错误）与 LLVM IR 生成 | ✅ 完成 | [sema.py](compiler/src/sema.py) · [irgen.py](compiler/src/irgen.py) · [4.4 设计与验证](compiler/docs/4.4-语义分析与LLVM_IR生成.md) |
 | Task 4.5 | 目标代码与优化共同分析（及可选后端） | ⏳ 待开始 | `compiler/docs/4.5共同分析.md` |
 
 过程追踪表：[规范与功能覆盖.csv](compiler/docs/规范与功能覆盖.csv) | [验证记录.csv](compiler/docs/验证记录.csv)
