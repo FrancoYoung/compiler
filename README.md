@@ -16,6 +16,6 @@
 | Task 4.2 | SysY 词法分析器（ANTLR4 + Error type A） | ✅ 完成 | [SysY.g4](compiler/grammar/SysY.g4) · [4.2 设计与测试](compiler/docs/4.2-词法分析器设计与测试.md) |
 | Task 4.3 | SysY 语法分析器与 AST（ANTLR4 + Error type B + DOT 可视化） | ✅ 完成 | [ast_nodes.py](compiler/src/ast_nodes.py) · [4.3 设计与测试](compiler/docs/4.3-语法分析器与AST设计.md) |
 | Task 4.4 | 语义分析（13 类错误）与 LLVM IR 生成 | ✅ 完成 | [sema.py](compiler/src/sema.py) · [irgen.py](compiler/src/irgen.py) · [4.4 设计与验证](compiler/docs/4.4-语义分析与LLVM_IR生成.md) |
-| Task 4.5 | 目标代码与优化共同分析 + 8 章报告汇总 | ✅ 完成 | [4.5 共同分析](compiler/docs/4.5共同分析.md) · [综合实验报告汇总](compiler/docs/综合实验报告-汇总大纲.md) |
+| Task 4.5 | 目标代码与优化共同分析 + 8 章完整报告（4 人标准） | ✅ 完成 | [4.5 共同分析](compiler/docs/4.5共同分析.md) · [项目 4 综合实验报告](compiler/docs/项目4-综合实验报告.md) |
 
 过程追踪表：[规范与功能覆盖.csv](compiler/docs/规范与功能覆盖.csv) | [验证记录.csv](compiler/docs/验证记录.csv)
