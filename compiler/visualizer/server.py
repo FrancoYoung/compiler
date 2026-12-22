@@ -25,6 +25,7 @@ from compiler.visualizer.inspector import (
     execute_ir_in_wsl,
     inspect_source,
     run_unit_tests,
+    trace_token_dfa,
 )
 from compiler.visualizer.presets import build_catalog_payload
 
@@ -102,6 +103,18 @@ class VisualizerHandler(SimpleHTTPRequestHandler):
 
         if parsed.path == "/api/run-tests":
             self._send_json(run_unit_tests())
+            return
+
+        if parsed.path == "/api/dfa-trace":
+            self._send_json(
+                trace_token_dfa(
+                    str(body.get("lexeme", "")),
+                    str(body.get("kind", "")),
+                    body.get("value"),
+                    body.get("base"),
+                    str(body.get("error_msg", "")),
+                )
+            )
             return
 
         self._send_json({"ok": False, "error": f"Unknown endpoint: {parsed.path}"}, HTTPStatus.NOT_FOUND)

@@ -140,7 +140,7 @@
             <button type="button" id="m1-run" class="btn-primary">▶ 识别单词</button>
           </div>
           <textarea id="m1-code" class="code-box" rows="7" spellcheck="false"></textarea>
-          <div class="section-label" style="margin-top:10px;">源码单词着色预览</div>
+          <div class="section-label" style="margin-top:10px;">源码单词着色预览（点击任意单词查看 DFA 识别路径）</div>
           <pre id="m1-colored" class="colored-preview"></pre>
           <div id="m1-bars" class="mini-bars"></div>
         </div>
@@ -148,19 +148,28 @@
         <div class="graph-card">
           <div class="card-bar">
             <div class="view-switch" id="m1-views">
-              <button type="button" class="v-tab active" data-v="flow">🔤 实时单词识别流水线</button>
-              <button type="button" class="v-tab" data-v="dfa">⚙️ 课内原理：NFA → DFA 状态图</button>
+              <button type="button" class="v-tab active" data-v="dfa">⚙️ NFA → DFA 构造图</button>
+              <button type="button" class="v-tab" data-v="trace">🎯 单词 DFA 逐字符轨迹</button>
+              <button type="button" class="v-tab" data-v="flow">🔤 单词流 (Token)</button>
             </div>
             <div class="legend">
-              <i class="lg kw">关键字</i><i class="lg id">标识符</i><i class="lg int">整数</i>
-              <i class="lg flt">浮点</i><i class="lg op">运算符</i><i class="lg err">词法错A</i>
+              <i class="lg kw">NFA (含ε)</i><i class="lg int">DFA 接受态</i><i class="lg err">Error A 陷阱</i>
             </div>
           </div>
-          <div id="m1-pane-flow" class="v-pane active">
-            <div id="m1-gv-flow" class="gv-canvas"></div>
+          <div id="m1-pane-dfa" class="v-pane active">
+            <div class="chip-grid" id="m1-dfa-rules" style="margin-bottom:8px;">
+              <button type="button" class="chip active" data-rule="number">① 多进制整数 / 浮点 NFA → DFA</button>
+              <button type="button" class="chip" data-rule="ident">② 标识符 / 关键字 NFA → DFA</button>
+              <button type="button" class="chip" data-rule="operator">③ 运算符最长匹配 NFA → DFA</button>
+            </div>
+            <div id="m1-gv-dfa" class="gv-canvas" style="height:548px;"></div>
           </div>
-          <div id="m1-pane-dfa" class="v-pane">
-            <div id="m1-gv-dfa" class="gv-canvas"></div>
+          <div id="m1-pane-trace" class="v-pane">
+            <div id="m1-trace-bar" class="dfs-explain" style="margin-bottom:8px;">点击左侧源码中任意高亮单词，即时追踪该单词在 DFA 中的逐字符状态转移。</div>
+            <div id="m1-gv-trace" class="gv-canvas" style="height:540px;"></div>
+          </div>
+          <div id="m1-pane-flow" class="v-pane">
+            <div id="m1-gv-flow" class="gv-canvas"></div>
           </div>
         </div>
       </div>
@@ -248,17 +257,41 @@
         <div class="graph-card">
           <div class="card-bar">
             <div class="view-switch" id="m3-views">
-              <button type="button" class="v-tab active" data-v="sdt">🏷️ SDT 语法制导注释树</button>
-              <button type="button" class="v-tab" data-v="cfg">🔀 中间代码控制流图 CFG</button>
+              <button type="button" class="v-tab active" data-v="sdt">🏷️ SDT三步法 (S/L判定→动作树→DFS)</button>
+              <button type="button" class="v-tab" data-v="cfg">🔀 控制流图 CFG</button>
               <button type="button" class="v-tab" data-v="scope">🗂 符号表作用域栈</button>
-              <button type="button" class="v-tab" data-v="ir">⚡ LLVM IR</button>
+              <button type="button" class="v-tab" data-v="ir">⚡ 完整 LLVM IR</button>
             </div>
             <div class="legend">
-              <i class="lg int">常量折叠</i><i class="lg op">隐式类型转换</i><i class="lg bb-sc">短路求值</i>
+              <i class="lg kw">↓L-继承</i><i class="lg int">↑S-综合</i><i class="lg op">⚡发射IR</i>
             </div>
           </div>
           <div id="m3-pane-sdt" class="v-pane active">
-            <div id="m3-gv-sdt" class="gv-canvas"></div>
+            <!-- Step 1: S/L Grammar Classification Strip -->
+            <div id="m3-sl-box" class="sl-strip"></div>
+
+            <!-- Step 3: Interactive DFS Playback Controls -->
+            <div class="dfs-bar">
+              <div class="dfs-btns">
+                <span class="dfs-tag">③ 深度优先遍历 (DFS)</span>
+                <button type="button" id="m3-dfs-reset" class="btn-ghost sm">⏮ 重置</button>
+                <button type="button" id="m3-dfs-prev" class="btn-ghost sm">◀ 上一步</button>
+                <button type="button" id="m3-dfs-play" class="btn-primary sm">▶ 自动DFS</button>
+                <button type="button" id="m3-dfs-next" class="btn-ghost sm">下一步 ▶</button>
+                <button type="button" id="m3-dfs-all" class="btn-ghost sm">显示全部</button>
+              </div>
+              <span id="m3-dfs-counter" class="pill right">全部动作</span>
+            </div>
+            <div id="m3-dfs-explain" class="dfs-explain"></div>
+
+            <!-- Step 2: Action-Annotated Graphviz Syntax Tree + Live Emitted IR -->
+            <div class="sdt-split">
+              <div id="m3-gv-sdt" class="gv-canvas sdt-cv"></div>
+              <div class="dfs-ir-col">
+                <div class="section-label">DFS 逐步生成的中间代码 (LLVM IR)</div>
+                <pre id="m3-dfs-ir" class="dfs-ir-pre"></pre>
+              </div>
+            </div>
           </div>
           <div id="m3-pane-cfg" class="v-pane">
             <div id="m3-gv-cfg" class="gv-canvas"></div>

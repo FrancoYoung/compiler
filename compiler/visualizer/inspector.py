@@ -51,11 +51,13 @@ from compiler.visualizer.graphviz_gen import (
     build_cst_vs_ast_dot,
     build_lexer_dfa_theory_dot,
     build_lexer_dot,
+    build_live_dfa_trace_dot,
+    build_nfa_to_dfa_dot,
     build_parse_tree_dot,
     build_parser_theory_dot,
     build_rv64_stack_and_opt_dot,
     build_scope_tree_dot,
-    build_sdt_annotated_dot,
+    build_sdt_plan,
     build_styled_ast_dot,
     build_styled_cfg_dot,
     build_team_pipeline_dot,
@@ -505,6 +507,25 @@ def inspect_source(source: str, target_stage: str = "all") -> dict[str, Any]:
     if target_stage == "lex":
         lex_dot = build_lexer_dot(token_dicts, stage42["errors"])
         stage42["graphviz"] = render_dot_to_svg(lex_dot)
+        # Pick the most illustrative token (prefer float/int/multi-char op, else first token) for default live DFA trace
+        pick = next(
+            (t for t in token_dicts if t["category"] in ("float", "int") or len(t["text"]) >= 2 and t["category"] == "operator"),
+            token_dicts[0] if token_dicts else None,
+        )
+        if stage42["errors"]:
+            err0 = stage42["errors"][0]
+            # Try to extract quoted lexeme from error message
+            m_q = re.search(r'"([^"]+)"', err0["message"])
+            bad_lex = m_q.group(1) if m_q else err0["message"][:6]
+            trace_dot = build_live_dfa_trace_dot(bad_lex, "ERROR_A", error_msg=err0["message"])
+            stage42["default_trace_lexeme"] = bad_lex
+        elif pick is not None:
+            trace_dot = build_live_dfa_trace_dot(pick["text"], pick["kind"], pick.get("value"), pick.get("base"))
+            stage42["default_trace_lexeme"] = pick["text"]
+        else:
+            trace_dot = build_live_dfa_trace_dot("")
+            stage42["default_trace_lexeme"] = ""
+        stage42["dfa_trace_graphviz"] = render_dot_to_svg(trace_dot)
         return {
             "ok": stage42["ok"],
             "exit_code": 0 if stage42["ok"] else 1,
@@ -596,7 +617,7 @@ def inspect_source(source: str, target_stage: str = "all") -> dict[str, Any]:
     sema_errors = _serialize_errors(sema_reporter)
     cfg_gv = render_dot_to_svg(build_styled_cfg_dot(cfg_data, sema_errors))
     scope_gv = render_dot_to_svg(build_scope_tree_dot(scope_tree))
-    sdt_gv = render_dot_to_svg(build_sdt_annotated_dot(ast, sema_errors))
+    sdt_plan = build_sdt_plan(ast, sema_errors)
 
     stage44 = {
         "ok": sema_ok,
@@ -611,7 +632,8 @@ def inspect_source(source: str, target_stage: str = "all") -> dict[str, Any]:
         "cfg": cfg_data,
         "cfg_graphviz": cfg_gv,
         "scope_graphviz": scope_gv,
-        "sdt_graphviz": sdt_gv,
+        "sdt_graphviz": sdt_plan["graphviz"],
+        "sdt_plan": sdt_plan,
     }
 
     return {
@@ -934,9 +956,17 @@ def build_stage45_trace(x_val: int = 5) -> dict[str, Any]:
 def build_theory_diagrams() -> dict[str, Any]:
     """Return pre-rendered Graphviz textbook theory diagrams for Members 1 and 2."""
     return {
-        "lexer_dfa": render_dot_to_svg(build_lexer_dfa_theory_dot()),
+        "lexer_dfa": render_dot_to_svg(build_nfa_to_dfa_dot("number")),
+        "nfa_dfa_number": render_dot_to_svg(build_nfa_to_dfa_dot("number")),
+        "nfa_dfa_ident": render_dot_to_svg(build_nfa_to_dfa_dot("ident")),
+        "nfa_dfa_operator": render_dot_to_svg(build_nfa_to_dfa_dot("operator")),
         "parser_theory": render_dot_to_svg(build_parser_theory_dot()),
     }
+
+
+def trace_token_dfa(lexeme: str, kind: str = "", value: Any = None, base: int | None = None, error_msg: str = "") -> dict[str, Any]:
+    """Generate a live character-by-character DFA state trace SVG for a chosen token."""
+    return render_dot_to_svg(build_live_dfa_trace_dot(lexeme, kind, value, base, error_msg))
 
 
 def run_unit_tests() -> dict[str, Any]:

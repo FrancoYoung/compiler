@@ -287,6 +287,50 @@ body.dark .io-result-card.err { background: rgba(225, 29, 72, 0.14); }
 }
 .gv-canvas.md { height: 340px; }
 .gv-canvas.sm { height: 225px; }
+.gv-canvas.sdt-cv { height: 420px; }
+
+/* Member 3: S/L Verdict + Interactive DFS Stepper */
+.sl-strip {
+  background: var(--alt); border: 1px solid var(--border-s); border-left: 4px solid var(--c1);
+  border-radius: 8px; padding: 8px 11px; margin-bottom: 8px; font-size: 12px;
+}
+.sl-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 5px; }
+.sl-pills { display: flex; flex-wrap: wrap; gap: 5px; }
+.sl-pill { font-size: 11px; font-weight: 700; padding: 2px 7px; border-radius: 5px; }
+.sl-pill.l { background: #f5f3ff; color: #6d28d9; border: 1px solid #c4b5fd; }
+.sl-pill.s { background: #ecfdf5; color: #047857; border: 1px solid #6ee7b7; }
+
+.dfs-bar {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;
+  margin-bottom: 6px;
+}
+.dfs-btns { display: flex; align-items: center; gap: 5px; flex-wrap: wrap; }
+.dfs-tag { font-size: 12px; font-weight: 800; color: var(--c2); margin-right: 4px; }
+.btn-primary.sm { padding: 4px 10px; font-size: 12px; }
+.dfs-explain {
+  background: #eff6ff; border: 1px solid #bfdbfe; border-radius: 7px;
+  padding: 6px 10px; font-size: 12px; margin-bottom: 8px; color: #1e3a8a;
+}
+body.dark .dfs-explain { background: rgba(37, 99, 235, 0.16); border-color: #1d4ed8; color: #bfdbfe; }
+
+.sdt-split { display: grid; grid-template-columns: minmax(0, 68%) minmax(210px, 32%); gap: 10px; }
+.dfs-ir-col { display: flex; flex-direction: column; }
+.dfs-ir-pre {
+  margin: 0; flex: 1; height: 396px; overflow: auto;
+  background: var(--code-bg); color: var(--code-fg);
+  border-radius: 9px; padding: 10px 11px; font-size: 11.5px; line-height: 1.55;
+}
+.dfs-ir-chunk { padding: 4px 6px; border-radius: 5px; margin-bottom: 4px; border-left: 3px solid #334155; }
+.dfs-ir-chunk.active { background: rgba(245, 158, 11, 0.22); border-left-color: #f59e0b; }
+.dfs-ir-tag { color: #fbbf24; font-weight: 700; font-size: 11px; }
+
+/* Live Graphviz SVG DFS highlight classes */
+.gv-stage g.dfs-future { opacity: 0.26; transition: opacity 0.18s; }
+.gv-stage g.dfs-done { opacity: 1; transition: opacity 0.18s; }
+.gv-stage g.dfs-active path, .gv-stage g.dfs-active polygon {
+  stroke: #e11d48 !important; stroke-width: 3.4px !important;
+  filter: drop-shadow(0 0 6px rgba(225, 29, 72, 0.55));
+}
 .gv-stage {
   position: absolute; top: 0; left: 0; transform-origin: 0 0; will-change: transform;
 }
@@ -350,6 +394,6 @@ body.dark .ret-kpi { background: rgba(5, 150, 105, 0.16); }
 .boundary-pills { display: flex; flex-wrap: wrap; gap: 6px; margin-top: auto; }
 
 @media (max-width: 1080px) {
-  .split-layout, .m4-rv-grid, .io-grid { grid-template-columns: 1fr; }
+  .split-layout, .m4-rv-grid, .io-grid, .sdt-split { grid-template-columns: 1fr; }
   .gv-canvas { height: 440px; }
 }

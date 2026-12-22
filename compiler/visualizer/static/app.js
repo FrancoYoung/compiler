@@ -5,8 +5,12 @@
   let IO_LAST = null;
   let IO_EXPECT = null;
   let M1_FLOW_GV = null;
+  let M1_TRACE_GV = null;
+  let M1_TOKENS = [];
   let M2_LAST = null;
   let M3_LAST = null;
+  let M3_DFS_STEP = -1; // -1 = show all actions
+  let M3_DFS_TIMER = null;
   let M4_TRACE = null;
   let M4_LOADED = false;
 
@@ -239,13 +243,28 @@
   }
 
   // ============================================================
-  // Member 1: Lexer Token Flow + Ch.3 NFA/DFA State Machine
+  // Member 1: Thompson NFA -> DFA + Live Character DFA Trace
   // ============================================================
 
+  function switchM1View(v) {
+    $("m1-views").querySelectorAll(".v-tab").forEach((x) => x.classList.toggle("active", x.dataset.v === v));
+    ["dfa", "trace", "flow"].forEach((k) => $(`m1-pane-${k}`).classList.toggle("active", k === v));
+    mountM1Active();
+  }
+
   function mountM1Active() {
-    const v = document.querySelector("#m1-views .v-tab.active")?.dataset.v || "flow";
-    if (v === "flow" && M1_FLOW_GV) window.GvViewer.mount($("m1-gv-flow"), M1_FLOW_GV, "member1-tokens");
-    if (v === "dfa" && THEORY?.lexer_dfa) window.GvViewer.mount($("m1-gv-dfa"), THEORY.lexer_dfa, "member1-dfa");
+    const v = document.querySelector("#m1-views .v-tab.active")?.dataset.v || "dfa";
+    if (v === "dfa" && THEORY) {
+      const rule = document.querySelector("#m1-dfa-rules .chip.active")?.dataset.rule || "number";
+      const gv = THEORY[`nfa_dfa_${rule}`] || THEORY.lexer_dfa;
+      window.GvViewer.mount($("m1-gv-dfa"), gv, `member1-nfa-dfa-${rule}`);
+    }
+    if (v === "trace" && M1_TRACE_GV) {
+      window.GvViewer.mount($("m1-gv-trace"), M1_TRACE_GV, "member1-dfa-trace");
+    }
+    if (v === "flow" && M1_FLOW_GV) {
+      window.GvViewer.mount($("m1-gv-flow"), M1_FLOW_GV, "member1-tokens");
+    }
   }
 
   function initMember1() {
@@ -268,22 +287,22 @@
       b.onclick = () => {
         host.querySelectorAll(".chip").forEach((x) => x.classList.toggle("active", x === b));
         $("m1-code").value = picks[Number(b.dataset.i)].code;
-        // Switch back to flow tab when picking a code preset so user sees immediate effect
-        $("m1-views").querySelectorAll(".v-tab").forEach((x) => x.classList.toggle("active", x.dataset.v === "flow"));
-        ["flow", "dfa"].forEach((v) => $(`m1-pane-${v}`).classList.toggle("active", v === "flow"));
         runMember1();
       };
     });
 
     $("m1-views").querySelectorAll(".v-tab").forEach((t) => {
-      t.onclick = () => {
-        $("m1-views").querySelectorAll(".v-tab").forEach((x) => x.classList.toggle("active", x === t));
-        ["flow", "dfa"].forEach((v) => $(`m1-pane-${v}`).classList.toggle("active", v === t.dataset.v));
+      t.onclick = () => switchM1View(t.dataset.v);
+    });
+
+    $("m1-dfa-rules").querySelectorAll(".chip").forEach((c) => {
+      c.onclick = () => {
+        $("m1-dfa-rules").querySelectorAll(".chip").forEach((x) => x.classList.toggle("active", x === c));
         mountM1Active();
       };
     });
 
-    $("m1-run").onclick = runMember1;
+    $("m1-run").onclick = () => { switchM1View("trace"); runMember1(); };
     $("m1-code").value = picks[2].code;
     runMember1();
   }
@@ -292,6 +311,7 @@
     const src = $("m1-code").value;
     const res = await apiCompile(src, "lex");
     const s42 = res.stage42;
+    M1_TOKENS = s42.tokens || [];
 
     const st = $("m1-status");
     st.className = `pill right ${s42.ok ? "ok" : "err"}`;
@@ -301,22 +321,41 @@
     const offs = [0];
     for (let i = 0; i < lines.length; i++) offs.push(offs[i] + lines[i].length + 1);
     let html = "", cur = 0;
-    for (const t of s42.tokens) {
+    for (let idx = 0; idx < s42.tokens.length; idx++) {
+      const t = s42.tokens[idx];
       const s = (offs[t.line - 1] ?? 0) + (t.column - 1);
       const e = s + t.length;
       if (s < cur || s > src.length) continue;
       if (s > cur) html += esc(src.slice(cur, s));
-      html += `<span class="tok ${t.category}" title="${t.kind}">${esc(src.slice(s, e))}</span>`;
+      html += `<span class="tok ${t.category}" data-tidx="${idx}" style="cursor:pointer;" title="点击查看 ${t.text} 的 DFA 识别路径">${esc(src.slice(s, e))}</span>`;
       cur = e;
     }
     if (cur < src.length) html += esc(src.slice(cur));
-    $("m1-colored").innerHTML = html;
+    const colBox = $("m1-colored");
+    colBox.innerHTML = html;
+    colBox.querySelectorAll(".tok[data-tidx]").forEach((sp) => {
+      sp.onclick = async () => {
+        const tok = M1_TOKENS[Number(sp.dataset.tidx)];
+        if (!tok) return;
+        $("m1-trace-bar").innerHTML = `<strong>当前 DFA 逐字符追踪单词：</strong><code>${esc(tok.text)}</code>（类别：<code>${esc(tok.kind)}</code> · 第 ${tok.line} 行第 ${tok.column} 列）`;
+        M1_TRACE_GV = await fetch("/api/dfa-trace", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ lexeme: tok.text, kind: tok.kind, value: tok.value, base: tok.base }),
+        }).then((r) => r.json());
+        switchM1View("trace");
+      };
+    });
 
     const names = { keyword: "关键字", ident: "标识符", int: "整数", float: "浮点", operator: "运算符", delim: "分界符" };
     $("m1-bars").innerHTML = Object.entries(s42.category_counts)
       .map(([k, v]) => `<span class="m-bar">${names[k] || k}: ${v}</span>`).join("");
 
     M1_FLOW_GV = s42.graphviz;
+    M1_TRACE_GV = s42.dfa_trace_graphviz;
+    if (s42.default_trace_lexeme) {
+      $("m1-trace-bar").innerHTML = `<strong>当前 DFA 逐字符追踪单词：</strong><code>${esc(s42.default_trace_lexeme)}</code>（可点击左侧源码中任意高亮单词切换）`;
+    }
     mountM1Active();
   }
 
@@ -425,10 +464,100 @@
     mountM3Active();
   }
 
+  function stopM3DfsPlay() {
+    if (M3_DFS_TIMER) {
+      clearInterval(M3_DFS_TIMER);
+      M3_DFS_TIMER = null;
+      const b = $("m3-dfs-play");
+      if (b) b.textContent = "▶ 自动DFS";
+    }
+  }
+
+  function applyM3DfsState() {
+    const plan = M3_LAST?.stage44?.sdt_plan;
+    const trace = plan?.dfs_trace || [];
+    const total = trace.length;
+    const host = $("m3-gv-sdt");
+    const counter = $("m3-dfs-counter");
+    const explain = $("m3-dfs-explain");
+    const irBox = $("m3-dfs-ir");
+
+    // Clear previous SVG DFS highlight classes
+    host.querySelectorAll("g[id^='sdt_act_']").forEach((g) => {
+      g.classList.remove("dfs-active", "dfs-done", "dfs-future");
+    });
+
+    if (total === 0) {
+      counter.textContent = "无语义动作";
+      explain.textContent = "当前代码未生成语义动作（可能存在前端错误）。";
+      irBox.innerHTML = '<span class="ir-cmt">; 无中间代码发射</span>';
+      return;
+    }
+
+    const showAll = M3_DFS_STEP < 0 || M3_DFS_STEP >= total;
+    if (showAll) {
+      counter.textContent = `全部 ${total} 个语义动作 (DFS 序 #1→#${total})`;
+      explain.innerHTML = `<strong>深度优先遍历 (DFS) 全览：</strong>按从左到右先序执行 <span class="sl-pill l">↓L-继承</span>、后序执行 <span class="sl-pill s">↑S-综合</span> 与 <b>⚡IR发射</b>；点击「▶ 自动DFS」或「下一步」可逐步演示。`;
+    } else {
+      const cur = trace[M3_DFS_STEP];
+      counter.textContent = `DFS 第 ${cur.step} / ${total} 步 · ${cur.attr_kind}`;
+      explain.innerHTML = `<strong>${esc(cur.title)}：</strong>${esc(cur.detail)}`;
+      trace.forEach((item, idx) => {
+        const g = host.querySelector(`#${CSS.escape(item.node_id)}`);
+        if (!g) return;
+        if (idx < M3_DFS_STEP) g.classList.add("dfs-done");
+        else if (idx === M3_DFS_STEP) g.classList.add("dfs-active");
+        else g.classList.add("dfs-future");
+      });
+    }
+
+    // Build progressive emitted LLVM IR list up to current DFS step
+    const upto = showAll ? total - 1 : M3_DFS_STEP;
+    const chunks = [];
+    for (let i = 0; i <= upto; i++) {
+      const it = trace[i];
+      if (!it.emitted_ir) continue;
+      const isCur = !showAll && i === M3_DFS_STEP;
+      chunks.push(
+        `<div class="dfs-ir-chunk ${isCur ? "active" : ""}">` +
+        `<div class="dfs-ir-tag">; { #${it.action_no} ${esc(it.attr_kind)} }</div>` +
+        `${highlightIr(it.emitted_ir)}` +
+        `</div>`
+      );
+    }
+    irBox.innerHTML = chunks.length
+      ? chunks.join("")
+      : '<span class="ir-cmt">; 当前 DFS 步骤仅更新属性/符号表，尚未发射 IR 指令</span>';
+    if (!showAll) irBox.scrollTop = irBox.scrollHeight;
+  }
+
+  function renderM3SlVerdict() {
+    const plan = M3_LAST?.stage44?.sdt_plan;
+    const box = $("m3-sl-box");
+    if (!plan) { box.innerHTML = ""; return; }
+    const clsBadge = plan.is_l_attributed
+      ? `<span class="pill c1">① 文法判定：${esc(plan.grammar_class)}</span>`
+      : `<span class="pill ok">① 文法判定：${esc(plan.grammar_class)}</span>`;
+    box.innerHTML = `
+      <div class="sl-head">
+        ${clsBadge}
+        <span class="muted">${esc(plan.reason)}</span>
+      </div>
+      <div class="sl-pills">
+        ${(plan.l_attrs || []).map((a) => `<span class="sl-pill l">↓ L-继承: ${esc(a)}</span>`).join("")}
+        ${(plan.s_attrs || []).map((a) => `<span class="sl-pill s">↑ S-综合: ${esc(a)}</span>`).join("")}
+      </div>
+    `;
+  }
+
   function mountM3Active() {
     if (!M3_LAST?.stage44) return;
     const active = document.querySelector("#m3-views .v-tab.active")?.dataset.v || "sdt";
-    if (active === "sdt") window.GvViewer.mount($("m3-gv-sdt"), M3_LAST.stage44.sdt_graphviz, "member3-sdt-tree");
+    if (active === "sdt") {
+      renderM3SlVerdict();
+      window.GvViewer.mount($("m3-gv-sdt"), M3_LAST.stage44.sdt_graphviz, "member3-sdt-action-tree");
+      setTimeout(applyM3DfsState, 60);
+    }
     if (active === "cfg") window.GvViewer.mount($("m3-gv-cfg"), M3_LAST.stage44.cfg_graphviz, "member3-cfg");
     if (active === "scope") window.GvViewer.mount($("m3-gv-scope"), M3_LAST.stage44.scope_graphviz, "member3-scope");
   }
@@ -477,12 +606,45 @@
       t.onclick = () => switchM3View(t.dataset.v);
     });
 
+    // DFS Stepper Controls
+    $("m3-dfs-reset").onclick = () => { stopM3DfsPlay(); M3_DFS_STEP = 0; applyM3DfsState(); };
+    $("m3-dfs-all").onclick = () => { stopM3DfsPlay(); M3_DFS_STEP = -1; applyM3DfsState(); };
+    $("m3-dfs-prev").onclick = () => {
+      stopM3DfsPlay();
+      const total = M3_LAST?.stage44?.sdt_plan?.dfs_trace?.length || 0;
+      if (!total) return;
+      M3_DFS_STEP = M3_DFS_STEP <= 0 ? 0 : M3_DFS_STEP - 1;
+      applyM3DfsState();
+    };
+    $("m3-dfs-next").onclick = () => {
+      stopM3DfsPlay();
+      const total = M3_LAST?.stage44?.sdt_plan?.dfs_trace?.length || 0;
+      if (!total) return;
+      M3_DFS_STEP = M3_DFS_STEP < 0 ? 0 : Math.min(M3_DFS_STEP + 1, total - 1);
+      applyM3DfsState();
+    };
+    $("m3-dfs-play").onclick = () => {
+      const total = M3_LAST?.stage44?.sdt_plan?.dfs_trace?.length || 0;
+      if (!total) return;
+      if (M3_DFS_TIMER) { stopM3DfsPlay(); return; }
+      if (M3_DFS_STEP < 0 || M3_DFS_STEP >= total - 1) M3_DFS_STEP = 0;
+      applyM3DfsState();
+      $("m3-dfs-play").textContent = "⏸ 暂停";
+      M3_DFS_TIMER = setInterval(() => {
+        if (M3_DFS_STEP >= total - 1) { stopM3DfsPlay(); return; }
+        M3_DFS_STEP += 1;
+        applyM3DfsState();
+      }, 1050);
+    };
+
     $("m3-run").onclick = runMember3;
     $("m3-code").value = picks[0].code;
     runMember3();
   }
 
   async function runMember3() {
+    stopM3DfsPlay();
+    M3_DFS_STEP = -1;
     const res = await apiCompile($("m3-code").value, "all");
     M3_LAST = res;
 
