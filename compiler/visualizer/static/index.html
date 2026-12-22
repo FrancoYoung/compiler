@@ -16,39 +16,114 @@
     <button type="button" id="theme-btn" class="btn-ghost">☀️ 投影浅色</button>
   </header>
 
-  <!-- 4-Member Division Navigation -->
+  <!-- 4-Member + Compiler I/O Navigation -->
   <nav class="member-nav">
-    <button class="member-tab active" data-member="m1">
+    <button class="member-tab io-tab active" data-member="io">
+      <span class="m-badge c0">演示</span>
+      <span class="m-title">编译器输入输出</span>
+      <span class="m-sub">.sy ➔ IR / 运行</span>
+    </button>
+    <span class="nav-divider"></span>
+    <button class="member-tab" data-member="m1">
       <span class="m-badge c1">成员 1</span>
-      <span class="m-title">词法 · NFA/DFA</span>
-      <span class="m-sub">4.2 · 18/18</span>
+      <span class="m-title">词法·DFA</span>
+      <span class="m-sub">4.2</span>
     </button>
     <span class="nav-sep">➔</span>
     <button class="member-tab" data-member="m2">
       <span class="m-badge c2">成员 2</span>
-      <span class="m-title">语法 · 冲突与AST</span>
-      <span class="m-sub">4.3 · 17/17</span>
+      <span class="m-title">语法·AST</span>
+      <span class="m-sub">4.3</span>
     </button>
     <span class="nav-sep">➔</span>
     <button class="member-tab" data-member="m3">
       <span class="m-badge c3">成员 3</span>
-      <span class="m-title">语义 · SDT与IR</span>
-      <span class="m-sub">4.4 · 22/22</span>
+      <span class="m-title">语义·SDT/IR</span>
+      <span class="m-sub">4.4</span>
     </button>
     <span class="nav-sep">➔</span>
     <button class="member-tab" data-member="m4">
       <span class="m-badge c4">成员 4</span>
-      <span class="m-title">集成 · 栈帧与优化</span>
-      <span class="m-sub">E2E 37/37</span>
+      <span class="m-title">集成·4.5优化</span>
+      <span class="m-sub">E2E</span>
     </button>
   </nav>
 
   <main class="container">
 
     <!-- ============================================================ -->
+    <!-- MODULE 0: DIRECT COMPILER INPUT & OUTPUT SHOWCASE            -->
+    <!-- ============================================================ -->
+    <section id="panel-io" class="member-panel active">
+      <!-- Live 5-Stage Pipeline Status Strip -->
+      <div class="io-pipe-strip" id="io-pipe-strip">
+        <div class="io-node ok" data-step="src"><b>输入</b><span>.sy 源码</span></div>
+        <span class="io-arr">➔</span>
+        <div class="io-node clickable" data-step="lex"><b>4.2 词法</b><span>待编译</span></div>
+        <span class="io-arr">➔</span>
+        <div class="io-node clickable" data-step="ast"><b>4.3 语法</b><span>待编译</span></div>
+        <span class="io-arr">➔</span>
+        <div class="io-node clickable" data-step="sema"><b>4.4 语义</b><span>待编译</span></div>
+        <span class="io-arr">➔</span>
+        <div class="io-node clickable" data-step="ir"><b>4.4 LLVM IR</b><span>待编译</span></div>
+        <span class="io-arr">➔</span>
+        <div class="io-node" data-step="run"><b>执行结果</b><span>点击运行</span></div>
+      </div>
+
+      <div class="io-grid">
+        <!-- Left: Compiler Input -->
+        <div class="side-card">
+          <div class="card-bar" style="margin-bottom:8px;">
+            <strong>📥 编译器输入（SysY2022 源码 + 运行期 stdin）</strong>
+          </div>
+          <div id="io-presets" class="chip-grid" style="margin-bottom:10px;"></div>
+          <div class="editor-head" style="margin-top:4px;">
+            <span>① 源代码输入 (<code>input.sy</code>)</span>
+            <span id="io-expect-tag" class="muted"></span>
+          </div>
+          <textarea id="io-code" class="code-box" rows="15" spellcheck="false"></textarea>
+          <div class="editor-head" style="margin-top:10px;">
+            <span>② 运行期标准输入 (<code>stdin</code>，供 <code>getint/getfloat/getarray</code>)</span>
+          </div>
+          <input type="text" id="io-stdin" class="stdin-input" placeholder="如：48 18 或 5 9 2 7 1 5（无输入可留空）" />
+          <div class="io-action-row">
+            <button type="button" id="io-compile-btn" class="btn-primary big-btn">▶ 仅编译（查看全阶段输出）</button>
+            <button type="button" id="io-run-btn" class="btn-emerald big-btn">⚡ 编译并执行（LLVM 校验 + 输出结果）</button>
+          </div>
+        </div>
+
+        <!-- Right: Compiler Output -->
+        <div class="graph-card">
+          <div class="card-bar">
+            <strong>📤 编译器输出（诊断 / 执行结果 / 各阶段 CLI 产物）</strong>
+            <code id="io-cli-cmd" class="cli-badge">python compiler/src/main.py --ir input.sy</code>
+          </div>
+
+          <!-- Top Highlight Box: Exit Code + stdout/stderr -->
+          <div id="io-result-card" class="io-result-card">
+            <div class="muted">正在加载默认示例...</div>
+          </div>
+
+          <!-- Stage CLI Output Switcher -->
+          <div class="card-bar" style="margin-top:12px;margin-bottom:8px;">
+            <div class="view-switch" id="io-out-tabs">
+              <button type="button" class="v-tab active" data-out="ir">⚡ LLVM IR (--ir)</button>
+              <button type="button" class="v-tab" data-out="lex">🔤 单词流 (--lex)</button>
+              <button type="button" class="v-tab" data-out="ast">🌳 语法树 (--ast)</button>
+              <button type="button" class="v-tab" data-out="sema">🗂 符号表 (--sema)</button>
+              <button type="button" class="v-tab" data-out="dot">🔷 DOT (--ast-dot)</button>
+            </div>
+            <button type="button" id="io-copy-out" class="btn-ghost sm">复制当前输出</button>
+          </div>
+          <pre id="io-out-pre" class="ir-box io-pre"></pre>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================================================ -->
     <!-- MEMBER 1: LEXER + TEXTBOOK CH.3 NFA/DFA                      -->
     <!-- ============================================================ -->
-    <section id="panel-m1" class="member-panel active">
+    <section id="panel-m1" class="member-panel">
       <div class="meta-strip">
         <span class="pill c1">📖 课内第 3 章：正则 → NFA → DFA · 最长匹配 · 词法错误恢复</span>
         <span class="pill">任务 4.1 + 4.2 · <code>SysY.g4</code> / <code>lexer.py</code></span>
@@ -117,15 +192,23 @@
         <div class="graph-card">
           <div class="card-bar">
             <div class="view-switch" id="m2-views">
-              <button type="button" class="v-tab active" data-v="ast">🌳 实时抽象语法树 (AST)</button>
-              <button type="button" class="v-tab" data-v="theory">📐 课内原理：LR(0)/SLR(1) 冲突 vs ALL(*)</button>
+              <button type="button" class="v-tab active" data-v="compare">⚖️ 分析树 vs 语法树对照</button>
+              <button type="button" class="v-tab" data-v="cst">🌳 分析树 (Parse Tree)</button>
+              <button type="button" class="v-tab" data-v="ast">🌿 语法树 (AST)</button>
+              <button type="button" class="v-tab" data-v="theory">📐 LR(0)/SLR(1) vs ALL(*)</button>
             </div>
             <div class="legend">
-              <i class="lg ast-fn">函数</i><i class="lg ast-decl">声明</i>
-              <i class="lg ast-ctrl">控制流</i><i class="lg ast-expr">运算</i><i class="lg ast-lit">常量</i>
+              <i class="lg ast-decl">非终结符(椭圆)</i><i class="lg ast-lit">终结符/叶节点</i>
+              <i class="lg ast-expr">运算符(圆圈)</i><i class="lg ast-ctrl">分支/循环(菱形)</i>
             </div>
           </div>
-          <div id="m2-pane-ast" class="v-pane active">
+          <div id="m2-pane-compare" class="v-pane active">
+            <div id="m2-gv-compare" class="gv-canvas"></div>
+          </div>
+          <div id="m2-pane-cst" class="v-pane">
+            <div id="m2-gv-cst" class="gv-canvas"></div>
+          </div>
+          <div id="m2-pane-ast" class="v-pane">
             <div id="m2-gv-ast" class="gv-canvas"></div>
           </div>
           <div id="m2-pane-theory" class="v-pane">

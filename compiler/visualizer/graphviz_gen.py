@@ -339,47 +339,254 @@ def _ast_cn_label(node: AstNode) -> str:
     return f"{top}\n第{node.pos.line}行"
 
 
-def build_styled_ast_dot(root: AstNode | None, errors: list[dict[str, Any]] | None = None) -> str:
-    """Build a plain-Chinese Graphviz AST diagram (or Error type B rejection diagram)."""
-    lines = [
-        "digraph AST {",
-        '  graph [rankdir=TB, bgcolor="transparent", pad="0.24", nodesep="0.32", ranksep="0.48"];',
-        '  node [shape=box, style="rounded,filled", fontname="Microsoft YaHei", fontsize=10.5, margin="0.16,0.08"];',
-        '  edge [fontname="Microsoft YaHei", fontsize=9.5, color="#64748b", arrowsize=0.75];',
-    ]
+def _ast_textbook_style(node: AstNode) -> tuple[str, str, str, str]:
+    """Return (label, shape, fillcolor, bordercolor) in classic textbook Syntax Tree style."""
+    if isinstance(node, CompUnit):
+        return "程序\nCompUnit", "box", "#eef2ff", "#4f46e5"
+    if isinstance(node, FuncDef):
+        return f"函数 {node.name}()\n返回 {node.return_type.value}", "box", "#eef2ff", "#4f46e5"
+    if isinstance(node, FuncParam):
+        arr = "[]" if node.is_array else ""
+        return f"形参 {node.base_type.value} {node.name}{arr}", "box", "#eff6ff", "#2563eb"
+    if isinstance(node, VarDecl):
+        q = "const " if node.is_const else ""
+        return f"声明\n{q}{node.base_type.value}", "box", "#eff6ff", "#2563eb"
+    if isinstance(node, VarDef):
+        return f"变量 {node.name}", "box", "#eff6ff", "#2563eb"
+    if isinstance(node, InitVal):
+        return (f"初值表({len(node.items or [])})" if node.is_list else "初值"), "box", "#eff6ff", "#2563eb"
+    if isinstance(node, Block):
+        return "语句块 { }", "box", "#f8fafc", "#475569"
+    if isinstance(node, AssignStmt):
+        return "=", "ellipse", "#fef3c7", "#d97706"
+    if isinstance(node, ExprStmt):
+        return (";" if node.expr is None else "表达式语句"), "box", "#f8fafc", "#475569"
+    if isinstance(node, IfStmt):
+        return ("if-else" if node.else_branch else "if"), "diamond", "#fffbeb", "#d97706"
+    if isinstance(node, WhileStmt):
+        return "while", "diamond", "#fffbeb", "#d97706"
+    if isinstance(node, BreakStmt):
+        return "break", "box", "#fffbeb", "#d97706"
+    if isinstance(node, ContinueStmt):
+        return "continue", "box", "#fffbeb", "#d97706"
+    if isinstance(node, ReturnStmt):
+        return "return", "box", "#fffbeb", "#d97706"
+    if isinstance(node, BinaryExpr):
+        return node.op.value, "circle", "#ecfeff", "#0891b2"
+    if isinstance(node, UnaryExpr):
+        op_s = node.op.value.replace("u", "")
+        return f"一元 {op_s}", "ellipse", "#ecfeff", "#0891b2"
+    if isinstance(node, CallExpr):
+        return f"调用 {node.callee}()", "box", "#ecfeff", "#0891b2"
+    if isinstance(node, IntLiteral):
+        lbl = f"{node.text}" if str(node.value) == node.text else f"{node.text}\n(={node.value})"
+        return lbl, "box", "#dcfce7", "#16a34a"
+    if isinstance(node, FloatLiteral):
+        return f"{node.text}", "box", "#ccfbf1", "#0d9488"
+    if isinstance(node, LVal):
+        return f"id: {node.name}", "box", "#dcfce7", "#16a34a"
+    return type(node).__name__, "box", "#f8fafc", "#475569"
 
-    if root is None:
-        lines.append('  src [label="SysY 源代码", width=1.8, fillcolor="#eff6ff", color="#2563eb", penwidth=1.6];')
-        lines.append('  parser [label="ANTLR4 语法分析器\\n(自顶向下 ALL(*))", width=2.4, fillcolor="#fffbeb", color="#d97706", penwidth=1.6];')
-        lines.append("  src -> parser;")
-        for i, e in enumerate((errors or [])[:6]):
-            lbl = f"语法错误 B · 第{e['line']}行\n{e['message'][:40]}"
-            lines.append(f'  err{i} [label="{_esc_dot(lbl)}", width={_box_w(lbl, 10.5, 2.5)}, fillcolor="#ffe4e6", color="#e11d48", penwidth=2.0];')
-            lines.append(f'  parser -> err{i} [label="拒绝并报错 (exit=1)", color="#e11d48", fontcolor="#e11d48"];')
-        lines.append('  stop [label="停止构造 AST\\n(按规范不输出残缺树)", width=2.4, fillcolor="#f1f5f9", color="#94a3b8", style="dashed,filled"];')
-        if errors:
-            lines.append('  err0 -> stop [style=dashed, color="#94a3b8"];')
-        lines.append("}")
-        return "\n".join(lines)
 
+def _emit_ast_subgraph(root: AstNode, prefix: str = "a") -> tuple[list[str], int]:
+    """Emit textbook-style AST nodes/edges and return (dot_lines, node_count)."""
+    out: list[str] = []
     counter = [0]
 
     def walk(node: AstNode) -> int:
         nid = counter[0]
         counter[0] += 1
         _, children = _node_label_and_children(node)
-        fill, border = _AST_PALETTE.get(_ast_cat(node), ("#f8fafc", "#475569"))
-        lbl = _ast_cn_label(node)
-        w = _box_w(lbl, font_pt=10.5, min_w=1.45)
-        lines.append(f'  n{nid} [label="{_esc_dot(lbl)}", width={w}, fillcolor="{fill}", color="{border}", penwidth=1.6];')
+        lbl, shape, fill, border = _ast_textbook_style(node)
+        if shape == "circle":
+            out.append(
+                f'  {prefix}{nid} [label="{_esc_dot(lbl)}", shape=circle, style="filled", width=0.56, fixedsize=true, fontsize=12, fillcolor="{fill}", color="{border}", penwidth=1.8];'
+            )
+        elif shape == "diamond":
+            out.append(
+                f'  {prefix}{nid} [label="{_esc_dot(lbl)}", shape=diamond, style="filled", width=1.1, height=0.65, fontsize=10.5, fillcolor="{fill}", color="{border}", penwidth=1.7];'
+            )
+        elif shape == "ellipse":
+            w = _box_w(lbl, font_pt=11.0, min_w=0.8)
+            out.append(
+                f'  {prefix}{nid} [label="{_esc_dot(lbl)}", shape=ellipse, style="filled", width={w}, fontsize=11, fillcolor="{fill}", color="{border}", penwidth=1.8];'
+            )
+        else:
+            w = _box_w(lbl, font_pt=10.5, min_w=0.95)
+            out.append(
+                f'  {prefix}{nid} [label="{_esc_dot(lbl)}", shape=box, style="rounded,filled", width={w}, fillcolor="{fill}", color="{border}", penwidth=1.6];'
+            )
         for edge, child in children:
             cid = walk(child)
-            lines.append(f'  n{nid} -> n{cid} [label="{_esc_dot(_edge_label_cn(edge))}"];')
+            # Hide redundant lhs/rhs labels on clean binary operator circles so it looks purely like textbook Syntax Tree
+            if isinstance(node, BinaryExpr):
+                out.append(f"  {prefix}{nid} -> {prefix}{cid};")
+            else:
+                e_lbl = _edge_label_cn(edge)
+                if e_lbl in ("语句[0]", "语句[1]", "语句[2]", "语句[3]", "定义[0]", "值"):
+                    out.append(f"  {prefix}{nid} -> {prefix}{cid};")
+                else:
+                    out.append(f'  {prefix}{nid} -> {prefix}{cid} [label="{_esc_dot(e_lbl)}"];')
         return nid
 
     walk(root)
+    return out, counter[0]
+
+
+def _emit_parse_tree_subgraph(
+    cst_root: Any,
+    rule_names: list[str],
+    prefix: str = "p",
+    max_nodes: int = 160,
+) -> tuple[list[str], int, int]:
+    """Emit real ANTLR4 Parse Tree (CST) nodes/edges in textbook style.
+
+    Internal nodes = Grammar non-terminals (ellipses).
+    Leaf nodes     = Concrete source tokens / terminals (boxes).
+    Returns (dot_lines, total_node_count, rendered_node_count).
+    """
+    from antlr4.tree.Tree import TerminalNodeImpl
+
+    # Count full CST size first
+    def count_all(n: Any) -> int:
+        if isinstance(n, TerminalNodeImpl):
+            return 0 if n.getText() == "<EOF>" else 1
+        c = 1
+        for i in range(n.getChildCount()):
+            c += count_all(n.getChild(i))
+        return c
+
+    total_nodes = count_all(cst_root)
+    out: list[str] = []
+    counter = [0]
+    truncated = [False]
+
+    def walk(n: Any) -> int | None:
+        if isinstance(n, TerminalNodeImpl):
+            txt = n.getText()
+            if txt == "<EOF>":
+                return None
+            if counter[0] >= max_nodes:
+                truncated[0] = True
+                return None
+            nid = counter[0]
+            counter[0] += 1
+            is_punct = txt in {"(", ")", "{", "}", "[", "]", ";", ","}
+            fill, border = ("#f1f5f9", "#64748b") if is_punct else ("#dcfce7", "#16a34a")
+            lbl = f"'{txt}'"
+            w = _box_w(lbl, font_pt=10.0, min_w=0.58)
+            out.append(
+                f'  {prefix}{nid} [label="{_esc_dot(lbl)}", shape=box, style="rounded,filled", width={w}, fontsize=10, fillcolor="{fill}", color="{border}", penwidth=1.5];'
+            )
+            return nid
+
+        if counter[0] >= max_nodes:
+            truncated[0] = True
+            return None
+
+        nid = counter[0]
+        counter[0] += 1
+        r_idx = n.getRuleIndex()
+        r_name = rule_names[r_idx] if 0 <= r_idx < len(rule_names) else type(n).__name__
+        w = _box_w(r_name, font_pt=10.0, min_w=0.95)
+        out.append(
+            f'  {prefix}{nid} [label="{_esc_dot(r_name)}", shape=ellipse, style="filled", width={w}, fontsize=10, fillcolor="#eff6ff", color="#2563eb", penwidth=1.4];'
+        )
+        for i in range(n.getChildCount()):
+            cid = walk(n.getChild(i))
+            if cid is not None:
+                out.append(f"  {prefix}{nid} -> {prefix}{cid};")
+        return nid
+
+    walk(cst_root)
+    if truncated[0]:
+        out.append(
+            f'  {prefix}_more [label="... 源码较长，分析树共 {total_nodes} 节点\\n(仅展示前 {max_nodes} 节点)", shape=note, style="filled", width=3.0, fillcolor="#fffbeb", color="#d97706"];'
+        )
+    return out, total_nodes, counter[0]
+
+
+def build_styled_ast_dot(root: AstNode | None, errors: list[dict[str, Any]] | None = None) -> str:
+    """Build a classic textbook-style Abstract Syntax Tree (语法树) in Graphviz."""
+    lines = [
+        "digraph AST {",
+        '  graph [rankdir=TB, bgcolor="transparent", pad="0.24", nodesep="0.34", ranksep="0.46"];',
+        '  node [fontname="Microsoft YaHei", fontsize=10.5, margin="0.14,0.07"];',
+        '  edge [fontname="Microsoft YaHei", fontsize=9.2, color="#64748b", arrowsize=0.72];',
+    ]
+
+    if root is None:
+        lines.append('  src [label="SysY 源代码", shape=box, style="rounded,filled", width=1.8, fillcolor="#eff6ff", color="#2563eb", penwidth=1.6];')
+        lines.append('  parser [label="ANTLR4 语法分析器\\n(自顶向下 ALL(*))", shape=box, style="rounded,filled", width=2.4, fillcolor="#fffbeb", color="#d97706", penwidth=1.6];')
+        lines.append("  src -> parser;")
+        for i, e in enumerate((errors or [])[:6]):
+            lbl = f"语法错误 B · 第{e['line']}行\n{e['message'][:40]}"
+            lines.append(f'  err{i} [label="{_esc_dot(lbl)}", shape=box, style="rounded,filled", width={_box_w(lbl, 10.5, 2.5)}, fillcolor="#ffe4e6", color="#e11d48", penwidth=2.0];')
+            lines.append(f'  parser -> err{i} [label="拒绝并报错 (exit=1)", color="#e11d48", fontcolor="#e11d48"];')
+        lines.append('  stop [label="停止构造语法树\\n(按规范不输出残缺树)", shape=box, style="dashed,filled", width=2.4, fillcolor="#f1f5f9", color="#94a3b8"];')
+        if errors:
+            lines.append('  err0 -> stop [style=dashed, color="#94a3b8"];')
+        lines.append("}")
+        return "\n".join(lines)
+
+    body, _ = _emit_ast_subgraph(root, prefix="a")
+    lines.extend(body)
     lines.append("}")
     return "\n".join(lines)
+
+
+def build_parse_tree_dot(
+    cst_root: Any,
+    rule_names: list[str],
+    errors: list[dict[str, Any]] | None = None,
+) -> tuple[str, int]:
+    """Build the real ANTLR4 Parse Tree / CST (分析树) in textbook style."""
+    lines = [
+        "digraph ParseTree {",
+        '  graph [rankdir=TB, bgcolor="transparent", pad="0.22", nodesep="0.24", ranksep="0.40"];',
+        '  node [fontname="Microsoft YaHei", fontsize=10, margin="0.10,0.05"];',
+        '  edge [color="#94a3b8", arrowsize=0.65];',
+    ]
+    if cst_root is None:
+        return build_styled_ast_dot(None, errors), 0
+    body, total_cnt, _ = _emit_parse_tree_subgraph(cst_root, rule_names, prefix="p", max_nodes=180)
+    lines.extend(body)
+    lines.append("}")
+    return "\n".join(lines), total_cnt
+
+
+def build_cst_vs_ast_dot(
+    cst_root: Any,
+    rule_names: list[str],
+    ast_root: AstNode | None,
+    errors: list[dict[str, Any]] | None = None,
+) -> tuple[str, int, int]:
+    """Build a side-by-side Graphviz comparison of Parse Tree (分析树) vs Syntax Tree (语法树/AST)."""
+    if cst_root is None or ast_root is None:
+        return build_styled_ast_dot(None, errors), 0, 0
+
+    cst_lines, cst_total, _ = _emit_parse_tree_subgraph(cst_root, rule_names, prefix="p", max_nodes=110)
+    ast_lines, ast_total = _emit_ast_subgraph(ast_root, prefix="a")
+    pct = round((1 - ast_total / max(cst_total, 1)) * 100)
+
+    lines = [
+        "digraph CST_vs_AST {",
+        '  graph [rankdir=TB, bgcolor="transparent", pad="0.24", nodesep="0.26", ranksep="0.42"];',
+        '  node [fontname="Microsoft YaHei", fontsize=10, margin="0.11,0.06"];',
+        '  edge [fontname="Microsoft YaHei", fontsize=9, color="#64748b", arrowsize=0.68];',
+        "  subgraph cluster_cst {",
+        f'    label="① 分析树 (Parse Tree · {cst_total}节点)\\n全部非终结符 + 源标点"; '
+        'fontname="Microsoft YaHei"; fontsize=11; style="rounded,filled"; fillcolor="#f8fafc"; color="#2563eb"; penwidth=1.6;',
+        *[f"  {l}" for l in cst_lines],
+        "  }",
+        "  subgraph cluster_ast {",
+        f'    label="② 语法树 (AST · {ast_total}节点, 精简{pct}%)\\n运算符作内节点, 操作数作叶子"; '
+        'fontname="Microsoft YaHei"; fontsize=11; style="rounded,filled"; fillcolor="#f0fdf4"; color="#059669"; penwidth=1.6;',
+        *[f"  {l}" for l in ast_lines],
+        "  }",
+        "}",
+    ]
+    return "\n".join(lines), cst_total, ast_total
 
 
 def build_parser_theory_dot() -> str:

@@ -48,8 +48,10 @@ from compiler.src.sema import analyze, format_symbol_table
 from compiler.src.symtab import ScopeStack, Symbol, SymbolKind
 from compiler.visualizer.graphviz_gen import (
     build_counterexample_dot,
+    build_cst_vs_ast_dot,
     build_lexer_dfa_theory_dot,
     build_lexer_dot,
+    build_parse_tree_dot,
     build_parser_theory_dot,
     build_rv64_stack_and_opt_dot,
     build_scope_tree_dot,
@@ -463,6 +465,21 @@ def _classify_bb(label: str) -> str:
 # Unified Compile Inspection Entrypoint
 # ============================================================
 
+def _extract_antlr_cst(source: str) -> tuple[Any, list[str]]:
+    """Parse source with ANTLR4 SysYParser to return the real Concrete Syntax Tree (Parse Tree)."""
+    from antlr4 import CommonTokenStream
+    from compiler.src.generated.SysYParser import SysYParser
+    from compiler.src.lexer import create_lexer
+
+    rep = ErrorReporter()
+    lexer = create_lexer(source, rep)
+    stream = CommonTokenStream(lexer)
+    parser = SysYParser(stream)
+    parser.removeErrorListeners()
+    tree = parser.compUnit()
+    return tree, list(SysYParser.ruleNames)
+
+
 def inspect_source(source: str, target_stage: str = "all") -> dict[str, Any]:
     """Run the real SysY2022 compiler and return structured stage-by-stage artifacts."""
     t0 = time.perf_counter()
@@ -513,7 +530,12 @@ def inspect_source(source: str, target_stage: str = "all") -> dict[str, Any]:
 
     if not parse_ok or ast is None:
         all_errs = stage43["errors"] or stage42["errors"]
-        stage43["graphviz"] = render_dot_to_svg(build_styled_ast_dot(None, all_errs))
+        err_gv = render_dot_to_svg(build_styled_ast_dot(None, all_errs))
+        stage43["graphviz"] = err_gv
+        stage43["parse_tree_graphviz"] = err_gv
+        stage43["compare_graphviz"] = err_gv
+        stage43["cst_node_count"] = 0
+        stage43["ast_node_count"] = 0
         return {
             "ok": False,
             "exit_code": 1,
@@ -525,10 +547,17 @@ def inspect_source(source: str, target_stage: str = "all") -> dict[str, Any]:
         }
 
     if target_stage == "ast":
+        cst_root, rule_names = _extract_antlr_cst(source)
+        pt_dot, cst_cnt = build_parse_tree_dot(cst_root, rule_names)
+        cmp_dot, cst_cnt2, ast_cnt = build_cst_vs_ast_dot(cst_root, rule_names, ast)
         stage43["ast"] = serialize_ast(ast)
         stage43["ast_text"] = format_ast(ast)
         stage43["ast_dot"] = to_dot(ast)
         stage43["graphviz"] = render_dot_to_svg(build_styled_ast_dot(ast))
+        stage43["parse_tree_graphviz"] = render_dot_to_svg(pt_dot)
+        stage43["compare_graphviz"] = render_dot_to_svg(cmp_dot)
+        stage43["cst_node_count"] = cst_cnt2 or cst_cnt
+        stage43["ast_node_count"] = ast_cnt
         return {
             "ok": True,
             "exit_code": 0,

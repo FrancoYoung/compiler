@@ -51,6 +51,9 @@ class TestVisualizerBackend(unittest.TestCase):
             if not p["is_error"]:
                 self.assertIsNotNone(res["stage43"]["ast"])
                 self.assertIn("digraph AST", res["stage43"]["ast_dot"])
+                self.assertTrue(res["stage43"]["parse_tree_graphviz"]["ok"])
+                self.assertTrue(res["stage43"]["compare_graphviz"]["ok"])
+                self.assertGreater(res["stage43"]["cst_node_count"], res["stage43"]["ast_node_count"])
 
     def test_stage44_all_13_semantic_error_presets_and_starters(self) -> None:
         for item in SEMANTIC_ERROR_CATALOG:

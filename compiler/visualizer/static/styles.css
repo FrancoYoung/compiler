@@ -76,6 +76,7 @@ body.dark .member-tab.active { background: rgba(37, 99, 235, 0.2); }
 .m-badge {
   font-size: 11px; font-weight: 800; color: #fff; padding: 2px 7px; border-radius: 5px;
 }
+.m-badge.c0 { background: linear-gradient(135deg, #059669, #2563eb); }
 .m-badge.c1 { background: var(--c1); }
 .m-badge.c2 { background: var(--c2); }
 .m-badge.c3 { background: var(--c3); }
@@ -83,6 +84,63 @@ body.dark .member-tab.active { background: rgba(37, 99, 235, 0.2); }
 .m-title { font-size: 13px; font-weight: 700; }
 .m-sub { font-size: 11px; color: var(--muted); font-family: var(--mono); }
 .nav-sep { color: var(--border-s); font-weight: 800; font-size: 12px; }
+.nav-divider { width: 1.5px; height: 26px; background: var(--border-s); margin: 0 4px; }
+.io-tab { border-color: #6ee7b7; }
+.io-tab.active { background: #ecfdf5; border-color: var(--c4); box-shadow: 0 2px 10px rgba(5, 150, 105, 0.16); }
+body.dark .io-tab.active { background: rgba(5, 150, 105, 0.22); }
+
+/* Direct Compiler I/O Module */
+.io-pipe-strip {
+  display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+  background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+  padding: 10px 14px; margin-bottom: 14px; box-shadow: 0 2px 6px rgba(15, 23, 42, 0.04);
+}
+.io-node {
+  flex: 1; min-width: 130px; display: flex; justify-content: space-between; align-items: center;
+  padding: 7px 11px; border-radius: 8px; border: 1.5px solid var(--border);
+  background: var(--alt); font-size: 12.5px;
+}
+.io-node.clickable { cursor: pointer; }
+.io-node.clickable:hover { border-color: var(--c2); }
+.io-node span { font-family: var(--mono); font-size: 11.5px; color: var(--muted); font-weight: 700; }
+.io-node.ok { border-color: #6ee7b7; background: #ecfdf5; }
+.io-node.ok span { color: #047857; }
+.io-node.err { border-color: #fda4af; background: #fff1f2; }
+.io-node.err span { color: #be123c; }
+.io-node.skip { opacity: 0.55; }
+body.dark .io-node.ok { background: rgba(5, 150, 105, 0.16); }
+body.dark .io-node.err { background: rgba(225, 29, 72, 0.16); }
+.io-arr { color: var(--border-s); font-weight: 800; }
+
+.io-grid { display: grid; grid-template-columns: minmax(380px, 46%) minmax(0, 54%); gap: 14px; align-items: start; }
+.stdin-input {
+  width: 100%; border: 1px solid var(--border-s); background: var(--alt); color: var(--text);
+  border-radius: 8px; padding: 8px 11px; font-family: var(--mono); font-size: 13px;
+}
+.io-action-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 12px; }
+.big-btn { padding: 10px 12px; font-size: 13px; }
+.cli-badge {
+  font-size: 11.5px; background: var(--alt); border: 1px solid var(--border-s);
+  border-radius: 6px; padding: 3px 9px; color: var(--c2);
+}
+.io-result-card {
+  background: var(--alt); border: 1.5px solid var(--border-s); border-radius: 9px;
+  padding: 11px 13px; font-size: 12.5px;
+}
+.io-result-card.ok { border-color: #6ee7b7; background: #ecfdf5; }
+.io-result-card.err { border-color: #fda4af; background: #fff1f2; }
+body.dark .io-result-card.ok { background: rgba(5, 150, 105, 0.14); }
+body.dark .io-result-card.err { background: rgba(225, 29, 72, 0.14); }
+.io-res-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 6px; }
+.io-stdout-box {
+  margin: 6px 0 0; background: var(--code-bg); color: #86efac; border-radius: 7px;
+  padding: 8px 11px; font-size: 13px; white-space: pre-wrap; overflow: auto;
+}
+.io-stderr-box {
+  margin: 6px 0 0; background: var(--code-bg); color: #fda4af; border-radius: 7px;
+  padding: 8px 11px; font-size: 12.5px; white-space: pre-wrap; overflow: auto;
+}
+.io-pre { height: 425px; }
 
 /* Container & Panels */
 .container { max-width: 1540px; margin: 0 auto; padding: 14px 20px 36px; }
@@ -292,6 +350,6 @@ body.dark .ret-kpi { background: rgba(5, 150, 105, 0.16); }
 .boundary-pills { display: flex; flex-wrap: wrap; gap: 6px; margin-top: auto; }
 
 @media (max-width: 1080px) {
-  .split-layout, .m4-rv-grid { grid-template-columns: 1fr; }
+  .split-layout, .m4-rv-grid, .io-grid { grid-template-columns: 1fr; }
   .gv-canvas { height: 440px; }
 }

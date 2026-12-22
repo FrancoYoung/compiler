@@ -2,8 +2,10 @@
 (function () {
   let CATALOG = null;
   let THEORY = null;
+  let IO_LAST = null;
+  let IO_EXPECT = null;
   let M1_FLOW_GV = null;
-  let M2_AST_GV = null;
+  let M2_LAST = null;
   let M3_LAST = null;
   let M4_TRACE = null;
   let M4_LOADED = false;
@@ -28,6 +30,211 @@
     if (id === "m4") {
       if (!M4_LOADED) { M4_LOADED = true; loadMember4(5); }
       else if (M4_TRACE) requestAnimationFrame(mountM4Graphs);
+    }
+  }
+
+  // ============================================================
+  // Module 0: Direct Compiler Input & Output Showcase
+  // ============================================================
+
+  function setIoNode(step, cls, text) {
+    const el = document.querySelector(`#io-pipe-strip .io-node[data-step="${step}"]`);
+    if (!el) return;
+    el.className = `io-node ${["lex", "ast", "sema", "ir"].includes(step) ? "clickable " : ""}${cls}`;
+    el.querySelector("span").textContent = text;
+  }
+
+  function renderIoOutPane() {
+    const active = document.querySelector("#io-out-tabs .v-tab.active")?.dataset.out || "ir";
+    const cliMap = { ir: "--ir", lex: "--lex", ast: "--ast", sema: "--sema", dot: "--ast-dot" };
+    $("io-cli-cmd").textContent = `python compiler/src/main.py ${cliMap[active] || "--ir"} input.sy`;
+    const pre = $("io-out-pre");
+    if (!IO_LAST) { pre.textContent = ""; return; }
+
+    if (active === "ir") {
+      pre.innerHTML = highlightIr(IO_LAST.stage44?.ir_text || "");
+    } else if (active === "lex") {
+      pre.textContent = IO_LAST.stage42?.formatted || "(无词法输出)";
+    } else if (active === "ast") {
+      pre.textContent = IO_LAST.stage43?.ast_text || "(语法/词法阶段报错，未构造 AST)";
+    } else if (active === "sema") {
+      pre.textContent = IO_LAST.stage44?.symbol_table_text || "(语义阶段未完成，无符号表输出)";
+    } else if (active === "dot") {
+      pre.textContent = IO_LAST.stage43?.ast_dot || "(语法/词法阶段报错，无 DOT 输出)";
+    }
+  }
+
+  function initIoModule() {
+    const s6 = CATALOG.task41.student6;
+    const findS = (n) => s6.find((x) => x.name === n);
+    const presets = [
+      { label: "my_01 递归GCD(有输入)", ...findS("my_01_gcd_rec"), is_error: false },
+      { label: "my_06 冒泡排序(数组I/O)", ...findS("my_06_array_io_sort"), is_error: false },
+      { label: "my_04 浮点转换(有输入)", ...findS("my_04_float_conv"), is_error: false },
+      { label: "my_05 短路+块遮蔽", ...findS("my_05_short_circuit_scope"), is_error: false },
+      { label: "my_03 多维矩阵补零", ...findS("my_03_matrix_param"), is_error: false },
+      { label: "词法错A (L1 非法~)", code: CATALOG.task42.presets[7].code, stdin: "", expected_stdout: null, expected_exit: 1, is_error: true },
+      { label: "语法错B (L3 缺分号)", code: CATALOG.task43.presets[8].code, stdin: "", expected_stdout: null, expected_exit: 1, is_error: true },
+      { label: "语义错7 (小数下标)", code: CATALOG.task44.semantic_errors[6].example, stdin: "", expected_stdout: null, expected_exit: 1, is_error: true },
+    ];
+
+    const host = $("io-presets");
+    host.innerHTML = presets.map((p, i) => `
+      <button type="button" class="chip ${p.is_error ? "err-chip" : ""} ${i === 0 ? "active" : ""}" data-i="${i}">
+        ${esc(p.label)}
+      </button>
+    `).join("");
+
+    function selectPreset(i) {
+      const p = presets[i];
+      host.querySelectorAll(".chip").forEach((x, idx) => x.classList.toggle("active", idx === i));
+      $("io-code").value = p.code;
+      $("io-stdin").value = (p.stdin || "").trim();
+      IO_EXPECT = p.is_error ? null : { stdout: p.expected_stdout, exit: p.expected_exit };
+      $("io-expect-tag").textContent = p.is_error
+        ? "反例：预期编译报错 (exit=1)"
+        : `预期 stdout=${JSON.stringify(p.expected_stdout)} exit=${p.expected_exit}`;
+      runIoCompile();
+    }
+
+    host.querySelectorAll(".chip").forEach((b) => {
+      b.onclick = () => selectPreset(Number(b.dataset.i));
+    });
+
+    $("io-out-tabs").querySelectorAll(".v-tab").forEach((t) => {
+      t.onclick = () => {
+        $("io-out-tabs").querySelectorAll(".v-tab").forEach((x) => x.classList.toggle("active", x === t));
+        renderIoOutPane();
+      };
+    });
+
+    // Clicking pipeline nodes jumps straight to that stage's CLI output tab
+    document.querySelectorAll("#io-pipe-strip .io-node.clickable").forEach((n) => {
+      n.onclick = () => {
+        const s = n.dataset.step;
+        $("io-out-tabs").querySelectorAll(".v-tab").forEach((x) => x.classList.toggle("active", x.dataset.out === s));
+        renderIoOutPane();
+      };
+    });
+
+    $("io-compile-btn").onclick = runIoCompile;
+    $("io-run-btn").onclick = runIoExecute;
+    $("io-copy-out").onclick = async () => {
+      try {
+        await navigator.clipboard.writeText($("io-out-pre").textContent || "");
+        $("io-copy-out").textContent = "已复制 ✓";
+        setTimeout(() => { $("io-copy-out").textContent = "复制当前输出"; }, 1400);
+      } catch {}
+    };
+
+    selectPreset(0);
+  }
+
+  async function runIoCompile() {
+    const res = await apiCompile($("io-code").value, "all");
+    IO_LAST = res;
+
+    setIoNode("lex", res.stage42.ok ? "ok" : "err", res.stage42.ok ? `${res.stage42.token_count} 词` : "错误 A");
+    if (!res.stage42.ok) {
+      setIoNode("ast", "skip", "阻断");
+      setIoNode("sema", "skip", "阻断");
+      setIoNode("ir", "skip", "阻断");
+      setIoNode("run", "skip", "禁止运行");
+    } else if (!res.stage43?.ok) {
+      setIoNode("ast", "err", "错误 B");
+      setIoNode("sema", "skip", "阻断");
+      setIoNode("ir", "skip", "阻断");
+      setIoNode("run", "skip", "禁止运行");
+    } else if (!res.stage44?.ok) {
+      setIoNode("ast", "ok", "AST ✓");
+      setIoNode("sema", "err", `错误 ${res.stage44.triggered_error_codes.join(",")}`);
+      setIoNode("ir", "skip", "阻断");
+      setIoNode("run", "skip", "禁止运行");
+    } else {
+      setIoNode("ast", "ok", "AST ✓");
+      setIoNode("sema", "ok", `${res.stage44.symbols.length} 符号`);
+      setIoNode("ir", "ok", `${res.stage44.ir_line_count} 行`);
+      setIoNode("run", "", "待运行");
+    }
+
+    const card = $("io-result-card");
+    if (res.ok) {
+      card.className = "io-result-card ok";
+      card.innerHTML = `
+        <div class="io-res-row">
+          <span class="pill ok">✅ 编译通过</span>
+          <span class="pill">编译器退出码: <code>0</code></span>
+          <span class="pill">生成 <code>${res.stage44.ir_line_count}</code> 行 LLVM IR</span>
+          <span class="muted" style="margin-left:auto;">耗时 ${res.elapsed_ms} ms</span>
+        </div>
+        <div class="muted">点击左侧「⚡ 编译并执行」即可用 WSL LLVM 21.1.8 + sylib-mini.c 实时运行并显示程序 <code>stdout</code> 与退出码。</div>
+      `;
+    } else {
+      const errs = (res.stage44?.errors?.length ? res.stage44.errors : (res.stage43?.errors?.length ? res.stage43.errors : res.stage42.errors)) || [];
+      card.className = "io-result-card err";
+      card.innerHTML = `
+        <div class="io-res-row">
+          <span class="pill err">❌ 编译失败（阶段 ${esc(res.failed_stage)} 拦截）</span>
+          <span class="pill err">编译器退出码: <code>1</code></span>
+          <span class="pill warn">已按规范抑制正常 IR 产物输出</span>
+        </div>
+        <div><strong>标准错误输出 (<code>stderr</code>)：</strong></div>
+        <pre class="io-stderr-box">${esc(errs.map((e) => e.formatted).join("\n"))}</pre>
+      `;
+    }
+    renderIoOutPane();
+  }
+
+  async function runIoExecute() {
+    await runIoCompile();
+    if (!IO_LAST?.ok) return;
+
+    const btn = $("io-run-btn");
+    const card = $("io-result-card");
+    btn.disabled = true;
+    btn.textContent = "⏳ 编译链接运行中...";
+    setIoNode("run", "", "运行中...");
+    card.className = "io-result-card";
+    card.innerHTML = '<div class="muted">正在调用 WSL <code>llvm-as</code> → <code>opt -passes=verify</code> → <code>clang -O0 + sylib-mini.c</code> 运行程序...</div>';
+
+    try {
+      const r = await fetch("/api/execute", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ source: $("io-code").value, stdin: $("io-stdin").value + "\n" }),
+      }).then((x) => x.json());
+
+      if (!r.ok) {
+        setIoNode("run", "err", "失败");
+        card.className = "io-result-card err";
+        card.innerHTML = `<pre class="io-stderr-box">${esc(r.error || "校验或运行失败")}</pre>`;
+        return;
+      }
+
+      setIoNode("run", "ok", `exit=${r.exit_code}`);
+      let cmpPill = "";
+      if (IO_EXPECT) {
+        const matched = r.stdout === IO_EXPECT.stdout && r.exit_code === IO_EXPECT.exit;
+        cmpPill = matched
+          ? '<span class="pill ok">🎯 与预期结果逐字节一致</span>'
+          : '<span class="pill warn">已按当前输入运行（与预设预期不同）</span>';
+      }
+      card.className = "io-result-card ok";
+      card.innerHTML = `
+        <div class="io-res-row">
+          <span class="pill ok">llvm-as ✓</span>
+          <span class="pill ok">opt verify ✓</span>
+          <span class="pill ok">clang + sylib-mini ✓</span>
+          <span class="pill">程序退出码: <code>${r.exit_code}</code></span>
+          ${cmpPill}
+          <span class="muted" style="margin-left:auto;">${r.elapsed_ms} ms</span>
+        </div>
+        <div><strong>程序标准输出 (<code>stdout</code>)：</strong></div>
+        <pre class="io-stdout-box">${esc(r.stdout === "" ? "(无标准输出)" : r.stdout)}</pre>
+      `;
+    } finally {
+      btn.disabled = false;
+      btn.textContent = "⚡ 编译并执行（LLVM 校验 + 输出结果）";
     }
   }
 
@@ -114,17 +321,20 @@
   }
 
   // ============================================================
-  // Member 2: Plain-Chinese AST + Ch.4 LR(0)/SLR(1) vs ALL(*)
+  // Member 2: Parse Tree (分析树) vs Syntax Tree (语法树 / AST)
   // ============================================================
 
   function mountM2Active() {
-    const v = document.querySelector("#m2-views .v-tab.active")?.dataset.v || "ast";
-    if (v === "ast" && M2_AST_GV) window.GvViewer.mount($("m2-gv-ast"), M2_AST_GV, "member2-ast");
+    const v = document.querySelector("#m2-views .v-tab.active")?.dataset.v || "compare";
+    if (v === "compare" && M2_LAST?.compare_graphviz) window.GvViewer.mount($("m2-gv-compare"), M2_LAST.compare_graphviz, "member2-cst-vs-ast");
+    if (v === "cst" && M2_LAST?.parse_tree_graphviz) window.GvViewer.mount($("m2-gv-cst"), M2_LAST.parse_tree_graphviz, "member2-parse-tree");
+    if (v === "ast" && M2_LAST?.graphviz) window.GvViewer.mount($("m2-gv-ast"), M2_LAST.graphviz, "member2-syntax-tree-ast");
     if (v === "theory" && THEORY?.parser_theory) window.GvViewer.mount($("m2-gv-theory"), THEORY.parser_theory, "member2-lr-vs-allstar");
   }
 
   function initMember2() {
     const picks = [
+      { label: "书本经典 1+2*3", code: "int main() {\n    return 1 + 2 * 3;\n}\n", is_error: false },
       { label: "表8 T3 悬空else", ...CATALOG.task43.presets[2] },
       { label: "表8 T4 while", ...CATALOG.task43.presets[3] },
       { label: "表8 T5 递归fact", ...CATALOG.task43.presets[4] },
@@ -144,8 +354,10 @@
       b.onclick = () => {
         host.querySelectorAll(".chip").forEach((x) => x.classList.toggle("active", x === b));
         $("m2-code").value = picks[Number(b.dataset.i)].code;
-        $("m2-views").querySelectorAll(".v-tab").forEach((x) => x.classList.toggle("active", x.dataset.v === "ast"));
-        ["ast", "theory"].forEach((v) => $(`m2-pane-${v}`).classList.toggle("active", v === "ast"));
+        if (document.querySelector("#m2-views .v-tab.active")?.dataset.v === "theory") {
+          $("m2-views").querySelectorAll(".v-tab").forEach((x) => x.classList.toggle("active", x.dataset.v === "compare"));
+          ["compare", "cst", "ast", "theory"].forEach((v) => $(`m2-pane-${v}`).classList.toggle("active", v === "compare"));
+        }
         runMember2();
       };
     });
@@ -153,7 +365,7 @@
     $("m2-views").querySelectorAll(".v-tab").forEach((t) => {
       t.onclick = () => {
         $("m2-views").querySelectorAll(".v-tab").forEach((x) => x.classList.toggle("active", x === t));
-        ["ast", "theory"].forEach((v) => $(`m2-pane-${v}`).classList.toggle("active", v === t.dataset.v));
+        ["compare", "cst", "ast", "theory"].forEach((v) => $(`m2-pane-${v}`).classList.toggle("active", v === t.dataset.v));
         mountM2Active();
       };
     });
@@ -168,7 +380,14 @@
     const ok = res.stage43 && res.stage43.ok;
     const st = $("m2-status");
     st.className = `pill right ${ok ? "ok" : "err"}`;
-    st.textContent = ok ? `建树成功 (${res.elapsed_ms}ms)` : `语法错误 B · exit=1`;
+    if (ok) {
+      const c = res.stage43.cst_node_count || 0;
+      const a = res.stage43.ast_node_count || 0;
+      const pct = c > 0 ? Math.round((1 - a / c) * 100) : 0;
+      st.textContent = `分析树 ${c} 节点 ➔ 语法树 ${a} 节点 (精简 ${pct}%)`;
+    } else {
+      st.textContent = `语法错误 B · exit=1`;
+    }
 
     const errs = (res.stage43?.errors?.length ? res.stage43.errors : res.stage42?.errors) || [];
     const eb = $("m2-err-box");
@@ -179,7 +398,7 @@
       eb.classList.add("hidden");
     }
 
-    M2_AST_GV = res.stage43?.graphviz;
+    M2_LAST = res.stage43;
     mountM2Active();
   }
 
@@ -414,6 +633,7 @@
     ]);
     CATALOG = cat;
     THEORY = theory;
+    initIoModule();
     initMember1();
     initMember2();
     initMember3();
