@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SysY2022 编译器可视化 · 4 人分工 × 课内原理</title>
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand-badge">SysY22</span>
+      <h1>SysY2022 编译器成果可视化</h1>
+      <span class="sub-tag">4 人分工 · 课内理论映射 · 真 Graphviz 渲染</span>
+    </div>
+    <button type="button" id="theme-btn" class="btn-ghost">☀️ 投影浅色</button>
+  </header>
+
+  <!-- 4-Member Division Navigation -->
+  <nav class="member-nav">
+    <button class="member-tab active" data-member="m1">
+      <span class="m-badge c1">成员 1</span>
+      <span class="m-title">词法 · NFA/DFA</span>
+      <span class="m-sub">4.2 · 18/18</span>
+    </button>
+    <span class="nav-sep">➔</span>
+    <button class="member-tab" data-member="m2">
+      <span class="m-badge c2">成员 2</span>
+      <span class="m-title">语法 · 冲突与AST</span>
+      <span class="m-sub">4.3 · 17/17</span>
+    </button>
+    <span class="nav-sep">➔</span>
+    <button class="member-tab" data-member="m3">
+      <span class="m-badge c3">成员 3</span>
+      <span class="m-title">语义 · SDT与IR</span>
+      <span class="m-sub">4.4 · 22/22</span>
+    </button>
+    <span class="nav-sep">➔</span>
+    <button class="member-tab" data-member="m4">
+      <span class="m-badge c4">成员 4</span>
+      <span class="m-title">集成 · 栈帧与优化</span>
+      <span class="m-sub">E2E 37/37</span>
+    </button>
+  </nav>
+
+  <main class="container">
+
+    <!-- ============================================================ -->
+    <!-- MEMBER 1: LEXER + TEXTBOOK CH.3 NFA/DFA                      -->
+    <!-- ============================================================ -->
+    <section id="panel-m1" class="member-panel active">
+      <div class="meta-strip">
+        <span class="pill c1">📖 课内第 3 章：正则 → NFA → DFA · 最长匹配 · 词法错误恢复</span>
+        <span class="pill">任务 4.1 + 4.2 · <code>SysY.g4</code> / <code>lexer.py</code></span>
+        <span class="pill ok">单测 18/18 PASS</span>
+        <span id="m1-status" class="pill right">就绪</span>
+      </div>
+
+      <div class="split-layout">
+        <div class="side-card">
+          <div class="section-label">点击切换代表样例（实时更新右侧 Graphviz 图）</div>
+          <div id="m1-presets" class="chip-grid"></div>
+          <div class="editor-head">
+            <span>输入 SysY 代码</span>
+            <button type="button" id="m1-run" class="btn-primary">▶ 识别单词</button>
+          </div>
+          <textarea id="m1-code" class="code-box" rows="7" spellcheck="false"></textarea>
+          <div class="section-label" style="margin-top:10px;">源码单词着色预览</div>
+          <pre id="m1-colored" class="colored-preview"></pre>
+          <div id="m1-bars" class="mini-bars"></div>
+        </div>
+
+        <div class="graph-card">
+          <div class="card-bar">
+            <div class="view-switch" id="m1-views">
+              <button type="button" class="v-tab active" data-v="flow">🔤 实时单词识别流水线</button>
+              <button type="button" class="v-tab" data-v="dfa">⚙️ 课内原理：NFA → DFA 状态图</button>
+            </div>
+            <div class="legend">
+              <i class="lg kw">关键字</i><i class="lg id">标识符</i><i class="lg int">整数</i>
+              <i class="lg flt">浮点</i><i class="lg op">运算符</i><i class="lg err">词法错A</i>
+            </div>
+          </div>
+          <div id="m1-pane-flow" class="v-pane active">
+            <div id="m1-gv-flow" class="gv-canvas"></div>
+          </div>
+          <div id="m1-pane-dfa" class="v-pane">
+            <div id="m1-gv-dfa" class="gv-canvas"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================================================ -->
+    <!-- MEMBER 2: PARSER/AST + TEXTBOOK CH.4 LR(0)/SLR(1) vs ALL(*)  -->
+    <!-- ============================================================ -->
+    <section id="panel-m2" class="member-panel">
+      <div class="meta-strip">
+        <span class="pill c2">📖 课内第 4 章：LR(0)/SLR(1) 移进-归约冲突 vs ANTLR4 ALL(*) · 语法树裁剪为 AST</span>
+        <span class="pill">任务 4.1 + 4.3 · <code>parser.py</code> / <code>ast_nodes.py</code></span>
+        <span class="pill ok">单测 17/17 PASS</span>
+        <span id="m2-status" class="pill right">就绪</span>
+      </div>
+
+      <div class="split-layout">
+        <div class="side-card">
+          <div class="section-label">代表样例（含悬空 else / 递归 / 语法错 L2-L3）</div>
+          <div id="m2-presets" class="chip-grid"></div>
+          <div class="editor-head">
+            <span>输入 SysY 代码</span>
+            <button type="button" id="m2-run" class="btn-primary">▶ 生成 AST</button>
+          </div>
+          <textarea id="m2-code" class="code-box" rows="12" spellcheck="false"></textarea>
+          <div id="m2-err-box" class="err-strip hidden"></div>
+        </div>
+
+        <div class="graph-card">
+          <div class="card-bar">
+            <div class="view-switch" id="m2-views">
+              <button type="button" class="v-tab active" data-v="ast">🌳 实时抽象语法树 (AST)</button>
+              <button type="button" class="v-tab" data-v="theory">📐 课内原理：LR(0)/SLR(1) 冲突 vs ALL(*)</button>
+            </div>
+            <div class="legend">
+              <i class="lg ast-fn">函数</i><i class="lg ast-decl">声明</i>
+              <i class="lg ast-ctrl">控制流</i><i class="lg ast-expr">运算</i><i class="lg ast-lit">常量</i>
+            </div>
+          </div>
+          <div id="m2-pane-ast" class="v-pane active">
+            <div id="m2-gv-ast" class="gv-canvas"></div>
+          </div>
+          <div id="m2-pane-theory" class="v-pane">
+            <div id="m2-gv-theory" class="gv-canvas"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================================================ -->
+    <!-- MEMBER 3: SEMA/SDT/SYMTAB/LLVM IR (TEXTBOOK CH.5-6)          -->
+    <!-- ============================================================ -->
+    <section id="panel-m3" class="member-panel">
+      <div class="meta-strip">
+        <span class="pill c3">📖 课内第 5–6 章：语法制导翻译 (SDT 综合/继承属性) · 符号表栈 · 短路控制流 · 13 类语义错误</span>
+        <span class="pill">任务 4.1 + 4.4 · <code>symtab.py</code> / <code>sema.py</code> / <code>irgen.py</code></span>
+        <span class="pill ok">单测 22/22 PASS</span>
+        <span id="m3-status" class="pill right">就绪</span>
+      </div>
+
+      <div class="split-layout">
+        <div class="side-card">
+          <div class="section-label">核心正例（类型转换 / 短路副作用 / 块遮蔽 / 多维数组）</div>
+          <div id="m3-presets" class="chip-grid"></div>
+
+          <div class="section-label" style="margin-top:8px;">13 类语义错误一键触发（点即拦截并阻断 IR）</div>
+          <div id="m3-err-chips" class="err-chip-row"></div>
+
+          <div class="editor-head" style="margin-top:8px;">
+            <span>输入 SysY 代码</span>
+            <button type="button" id="m3-run" class="btn-primary">▶ 语义翻译 &amp; 生成 IR</button>
+          </div>
+          <textarea id="m3-code" class="code-box" rows="11" spellcheck="false"></textarea>
+          <div id="m3-err-box" class="err-strip hidden"></div>
+        </div>
+
+        <div class="graph-card">
+          <div class="card-bar">
+            <div class="view-switch" id="m3-views">
+              <button type="button" class="v-tab active" data-v="sdt">🏷️ SDT 语法制导注释树</button>
+              <button type="button" class="v-tab" data-v="cfg">🔀 中间代码控制流图 CFG</button>
+              <button type="button" class="v-tab" data-v="scope">🗂 符号表作用域栈</button>
+              <button type="button" class="v-tab" data-v="ir">⚡ LLVM IR</button>
+            </div>
+            <div class="legend">
+              <i class="lg int">常量折叠</i><i class="lg op">隐式类型转换</i><i class="lg bb-sc">短路求值</i>
+            </div>
+          </div>
+          <div id="m3-pane-sdt" class="v-pane active">
+            <div id="m3-gv-sdt" class="gv-canvas"></div>
+          </div>
+          <div id="m3-pane-cfg" class="v-pane">
+            <div id="m3-gv-cfg" class="gv-canvas"></div>
+          </div>
+          <div id="m3-pane-scope" class="v-pane">
+            <div id="m3-gv-scope" class="gv-canvas"></div>
+          </div>
+          <div id="m3-pane-ir" class="v-pane">
+            <pre id="m3-ir-pre" class="ir-box"></pre>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================================================ -->
+    <!-- MEMBER 4: INTEGRATION, ERROR HANDLING, 4.5 STACK & OPT       -->
+    <!-- ============================================================ -->
+    <section id="panel-m4" class="member-panel">
+      <div class="meta-strip">
+        <span class="pill c4">📖 课内第 7–9 章：四阶段错误处理 · 运行时活动记录(栈帧) · 局部与窥孔优化前提/反例</span>
+        <span class="pill">集成 + 任务 4.5 · <code>main.py</code> / <code>verify_ir_e2e.py</code></span>
+        <span class="pill ok">单测 57/57 · E2E 37/37 · learn45 4/4</span>
+      </div>
+
+      <!-- Card 1: 4-Member Pipeline & Error Handling -->
+      <div class="graph-card full-card">
+        <div class="card-bar">
+          <strong>① 全流程分工与四阶段错误处理架构图（Graphviz）</strong>
+          <div class="bar-actions">
+            <button type="button" id="m4-run-ut" class="btn-primary">▶ 实跑 57 项单测</button>
+            <select id="m4-sample-sel" class="mini-select"></select>
+            <button type="button" id="m4-run-wsl" class="btn-emerald">⚡ WSL LLVM 实跑验证</button>
+          </div>
+        </div>
+        <div id="m4-gv-pipe" class="gv-canvas sm"></div>
+        <div id="m4-live-out" class="live-strip hidden"></div>
+      </div>
+
+      <!-- Card 2: 4.5 Activation Record & Local Optimization -->
+      <div class="graph-card full-card">
+        <div class="card-bar">
+          <strong>② 运行时活动记录 (16B 栈帧) 与代码优化对比图（动态联动实参 <code>x</code>）</strong>
+          <div class="bar-actions">
+            <span class="muted">实参 x =</span>
+            <button type="button" class="chip m4-x" data-x="0">0</button>
+            <button type="button" class="chip m4-x active" data-x="5">5</button>
+            <button type="button" class="chip m4-x" data-x="-5">-5</button>
+            <button type="button" class="chip m4-x" data-x="100">100</button>
+            <input type="number" id="m4-x-input" class="num-mini" value="5" />
+            <button type="button" id="m4-x-go" class="btn-ghost sm">更新</button>
+          </div>
+        </div>
+        <div class="m4-rv-grid">
+          <div id="m4-gv-rv64" class="gv-canvas md"></div>
+          <div class="m4-metrics-col">
+            <div id="m4-ret-kpi" class="ret-kpi"></div>
+            <div id="m4-opt-bars" class="opt-bars"></div>
+            <div class="boundary-pills">
+              <span class="pill ok">C 参考 learn45: 4/4</span>
+              <span class="pill ok">RV64 语法检查: 2/2</span>
+              <span class="pill warn">RV64 运行: 未验证</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Card 3: Chapter 7 Optimization Counterexamples -->
+      <div class="graph-card full-card">
+        <div class="card-bar">
+          <strong>③ 代码优化前提与反例图解（为什么不能盲目优化？）</strong>
+          <div class="view-switch" id="m4-ce-tabs">
+            <button type="button" class="v-tab active" data-ce="peephole">窥孔反例：addi rd, rs, 0 (rd ≠ rs)</button>
+            <button type="button" class="v-tab" data-ce="float">代数反例：浮点 -0.0 + (+0.0)</button>
+          </div>
+        </div>
+        <div id="m4-gv-ce" class="gv-canvas sm"></div>
+      </div>
+    </section>
+
+  </main>
+
+  <script src="/gv_viewer.js"></script>
+  <script src="/app.js"></script>
+</body>
+</html>
